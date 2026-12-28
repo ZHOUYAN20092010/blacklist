@@ -1,4 +1,4 @@
-export type OptionKind = 'brand' | 'reason' | 'category'
+export type OptionKind = 'brand' | 'reason'
 
 export interface OptionItem {
   id: number
@@ -15,7 +15,7 @@ export interface Entry {
   id: number
   title: string
   brand: string
-  category: string
+  event: string
   reasons: string
   level: number // 1 谨慎不推荐 / 2 踩雷别买 / 3 永久拉黑
   rating: number // 0-5 踩雷星级

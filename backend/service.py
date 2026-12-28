@@ -18,7 +18,7 @@ from config import Config
 _TEXT_FIELDS: dict[str, int] = {
     "title": 120,
     "brand": 60,
-    "category": 60,
+    "event": 200,
     "reasons": 300,
     "blocked_on": 10,
     "unblocked_on": 10,
@@ -144,7 +144,7 @@ def list_entries(
     *,
     q: str = "",
     brand: str = "",
-    category: str = "",
+    event: str = "",
     reason: str = "",
     active: str = "",
     level: int | None = None,
@@ -152,7 +152,7 @@ def list_entries(
 ) -> list[dict[str, Any]]:
     with db.connect(cfg.db_path) as conn:
         return repo.list_entries(
-            conn, q=q, brand=brand, category=category, reason=reason,
+            conn, q=q, brand=brand, event=event, reason=reason,
             active=active, level=level, sort=sort,
         )
 
@@ -225,7 +225,12 @@ def list_options(cfg: Config) -> dict[str, list[dict[str, Any]]]:
 
 def _check_kind(kind: str) -> None:
     if kind not in repo.OPTION_KINDS:
-        raise ApiError(400, "字典类型必须是 brand / reason / category")
+        raise ApiError(400, "字典类型必须是 brand / reason")
+
+
+def list_events(cfg: Config) -> list[dict[str, Any]]:
+    with db.connect(cfg.db_path) as conn:
+        return repo.list_events(conn)
 
 
 def _clean_option_name(name: Any) -> str:

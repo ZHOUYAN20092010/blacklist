@@ -18,14 +18,15 @@ function buildQuery(params: Record<string, string | number | null | undefined>):
 
 export const useBlacklistStore = defineStore('blacklist', () => {
   const entries = ref<Entry[]>([])
-  const options = ref<OptionsMap>({ brand: [], reason: [], category: [] })
+  const options = ref<OptionsMap>({ brand: [], reason: [] })
+  const events = ref<{ name: string; count: number }[]>([])
   const stats = ref<Stats | null>(null)
   const loading = ref(false)
   const error = ref('')
 
   const q = ref('')
   const brand = ref('')
-  const category = ref('')
+  const event = ref('')
   const reason = ref('')
   const active = ref<ActiveFilter>('all')
   const level = ref<number | null>(null)
@@ -40,7 +41,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
           buildQuery({
             q: q.value,
             brand: brand.value,
-            category: category.value,
+            event: event.value,
             reason: reason.value,
             active: active.value === 'all' ? '' : active.value,
             level: level.value,
@@ -58,6 +59,14 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     options.value = await api.get<OptionsMap>('/api/options')
   }
 
+  async function fetchEvents() {
+    try {
+      events.value = await api.get<{ name: string; count: number }[]>('/api/events')
+    } catch {
+      /* 事件建议失败不阻塞主流程 */
+    }
+  }
+
   async function fetchStats() {
     try {
       stats.value = await api.get<Stats>('/api/stats')
@@ -68,7 +77,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
 
   /** 任何数据变更后同步刷新字典与统计，保证下拉和计数总是最新 */
   async function refreshMeta() {
-    await Promise.all([fetchOptions(), fetchStats()])
+    await Promise.all([fetchOptions(), fetchEvents(), fetchStats()])
   }
 
   async function refreshAll() {
@@ -78,7 +87,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
   function resetFilters() {
     q.value = ''
     brand.value = ''
-    category.value = ''
+    event.value = ''
     reason.value = ''
     active.value = 'all'
     level.value = null
@@ -86,7 +95,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
   }
 
   const hasFilter = () =>
-    Boolean(q.value || brand.value || category.value || reason.value || active.value !== 'all' || level.value)
+    Boolean(q.value || brand.value || event.value || reason.value || active.value !== 'all' || level.value)
 
   async function createEntry(data: EntryInput) {
     const item = await api.post<Entry>('/api/entries', data)
@@ -160,12 +169,13 @@ export const useBlacklistStore = defineStore('blacklist', () => {
   return {
     entries,
     options,
+    events,
     stats,
     loading,
     error,
     q,
     brand,
-    category,
+    event,
     reason,
     active,
     level,
@@ -174,6 +184,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     resetFilters,
     fetchEntries,
     fetchOptions,
+    fetchEvents,
     fetchStats,
     refreshMeta,
     refreshAll,

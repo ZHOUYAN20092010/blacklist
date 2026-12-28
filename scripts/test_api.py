@@ -39,9 +39,10 @@ async def main() -> None:
             options = await res.json()
             assert "味道踩雷" in [o["name"] for o in options["reason"]]
             assert options["brand"] == []
-            assert set(options.keys()) == {"brand", "reason", "category"}
-            res = await client.post("/api/options/channel", json={"name": "电商"})
-            assert res.status == 400
+            assert set(options.keys()) == {"brand", "reason"}
+            for kind in ("channel", "category", "event"):
+                res = await client.post(f"/api/options/{kind}", json={"name": "测试"})
+                assert res.status == 400
 
             # 2. 自定义品牌 + 原因
             res = await client.post("/api/options/brand", json={"name": "某奶制品"})
@@ -58,7 +59,7 @@ async def main() -> None:
                 "/api/entries",
                 json={
                     "brand": "某奶制品",
-                    "category": "饮品",
+                    "event": "喝完半小时拉肚子",
                     "reasons": ["喝完拉肚子", "价格虚高"],
                     "detail": "已删字段",
                     "tags": "已删字段",
@@ -75,10 +76,16 @@ async def main() -> None:
             assert entry["title"] == "所有"
             assert entry["active"] is True
             assert set(entry["reasons"].split(",")) == {"喝完拉肚子", "价格虚高"}
-            for removed in ("detail", "tags", "channel", "price"):
+            for removed in ("detail", "tags", "channel", "price", "category"):
                 assert removed not in entry
 
-            # 4. 筛选：精确匹配原因，不会子串误伤
+            # 4. 筛选：精确匹配原因，不会子串误伤；事件可搜索与汇总
+            res = await client.get("/api/events")
+            assert await res.json() == [{"name": "喝完半小时拉肚子", "count": 1}]
+            res = await client.get("/api/entries?event=" + "喝完半小时拉肚子")
+            assert len(await res.json()) == 1
+            res = await client.get("/api/entries?q=半小时")
+            assert len(await res.json()) == 1
             res = await client.get("/api/entries?reason=" + "喝完拉肚子")
             assert len(await res.json()) == 1
             res = await client.get("/api/entries?q=所有&brand=某奶制品&level=3")
@@ -184,9 +191,9 @@ async def main() -> None:
             CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL,
                 note TEXT DEFAULT '', created_at TEXT DEFAULT '', UNIQUE(kind, name));
             CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT DEFAULT '');
-            INSERT INTO entries(title, brand, detail, tags, channel, price, note)
-                VALUES ('草莓酸奶', '某奶制品', '喝完不舒服', '乳制品', '电商', '29.9 元', '已退货');
-            INSERT INTO options(kind, name) VALUES ('channel', '电商');
+            INSERT INTO entries(title, brand, category, detail, tags, channel, price, note)
+                VALUES ('草莓酸奶', '某奶制品', '饮品', '喝完不舒服', '乳制品', '电商', '29.9 元', '已退货');
+            INSERT INTO options(kind, name) VALUES ('channel', '电商'), ('category', '饮品');
             """
         )
         conn.commit()
@@ -195,11 +202,13 @@ async def main() -> None:
         conn = sqlite3.connect(str(legacy_db))
         conn.row_factory = sqlite3.Row
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(entries)")}
-        assert not (cols & {"detail", "tags", "channel", "price"})
-        row = conn.execute("SELECT note FROM entries").fetchone()
+        assert not (cols & {"detail", "tags", "channel", "price", "category"})
+        assert "event" in cols
+        row = conn.execute("SELECT event, note FROM entries").fetchone()
+        assert row["event"] == "饮品"
         assert "经过：喝完不舒服" in row["note"] and "标签：乳制品" in row["note"]
         assert "渠道：电商" in row["note"] and "价格：29.9 元" in row["note"]
-        assert conn.execute("SELECT COUNT(*) FROM options WHERE kind='channel'").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM options WHERE kind IN ('channel','category')").fetchone()[0] == 0
         conn.close()
 
     print("ALL API TESTS PASSED")

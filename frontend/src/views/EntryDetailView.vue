@@ -83,7 +83,6 @@ async function remove() {
           <div style="flex: 1; min-width: 0">
             <div class="entry-origin">
               <span v-if="entry.brand" class="entry-brand">{{ entry.brand }}</span>
-              <span v-if="entry.category" class="entry-cat">{{ entry.category }}</span>
               <span v-if="!entry.active" class="unblocked-pill">已解封</span>
             </div>
             <h1 class="detail-title">{{ entry.title || entry.brand || '未命名记录' }}</h1>
@@ -106,6 +105,11 @@ async function remove() {
         <div class="detail-cell"><small>拉黑日期</small><strong>{{ entry.blocked_on || '未填' }}</strong></div>
         <div v-if="!entry.active" class="detail-cell"><small>解封日期</small><strong>{{ entry.unblocked_on || '未填' }}</strong></div>
         <div v-if="!entry.active && entry.unblock_note" class="detail-cell"><small>解封说明</small><strong>{{ entry.unblock_note }}</strong></div>
+      </div>
+
+      <div v-if="entry.event" class="card detail-block">
+        <h3>拉黑事件</h3>
+        <p>{{ entry.event }}</p>
       </div>
 
       <div v-if="entry.note" class="card detail-block">

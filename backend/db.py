@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS entries (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     title         TEXT NOT NULL DEFAULT '',           -- 商品 / 店铺 / 对象名称
     brand         TEXT NOT NULL DEFAULT '',           -- 品牌（可自定义字典，也可直接输入）
-    category      TEXT NOT NULL DEFAULT '',           -- 分类：食品 / 饮品 / 日用……
+    event         TEXT NOT NULL DEFAULT '',           -- 拉黑事件：发生了什么、为什么拉黑
     reasons       TEXT NOT NULL DEFAULT '',           -- 拉黑原因，逗号分隔，支持多选与自定义
     level         INTEGER NOT NULL DEFAULT 2,         -- 1=谨慎不推荐 2=踩雷别买 3=永久拉黑
     rating        INTEGER NOT NULL DEFAULT 0,         -- 踩雷指数 0-5 星，0=未评
@@ -40,11 +40,11 @@ CREATE INDEX IF NOT EXISTS idx_entries_brand ON entries(brand);
 CREATE INDEX IF NOT EXISTS idx_entries_active ON entries(active);
 CREATE INDEX IF NOT EXISTS idx_entries_blocked ON entries(blocked_on);
 
--- 自定义字典：品牌 / 拉黑原因 / 分类
+-- 自定义字典：品牌 / 拉黑原因（事件随每条记录自由填写，不做成字典）
 -- (kind, name) 唯一，改名时联动 entries，删除时检查引用数量。
 CREATE TABLE IF NOT EXISTS options (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind       TEXT NOT NULL,                       -- brand | reason | category
+    kind       TEXT NOT NULL,                       -- brand | reason
     name       TEXT NOT NULL,
     note       TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT '',
@@ -97,8 +97,16 @@ def _drop_legacy_entry_columns(conn: sqlite3.Connection) -> None:
         conn.execute(f"ALTER TABLE entries DROP COLUMN {col}")
     conn.execute("DELETE FROM options WHERE kind = 'channel'")
 
-# 首次启动写入的示例选项。品牌留空，完全由用户自定义；
-# 原因 / 分类给一组常见候选，可增删改。
+
+def _migrate_category_to_event(conn: sqlite3.Connection) -> None:
+    """0.1.3 把「分类」列改名为「事件」，保留已填内容；分类字典不再需要。"""
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
+    if "category" in cols and "event" not in cols:
+        conn.execute("ALTER TABLE entries RENAME COLUMN category TO event")
+    conn.execute("DELETE FROM options WHERE kind = 'category'")
+
+# 首次启动写入的示例选项。品牌与事件留空，完全由用户自定义；
+# 拉黑原因给一组常见候选，可增删改。
 DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {
     "reason": (
         "味道踩雷",
@@ -113,7 +121,6 @@ DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {
         "重复踩雷",
         "其他",
     ),
-    "category": ("食品", "饮品", "日用", "餐饮", "服务", "其他"),
 }
 
 
@@ -148,6 +155,7 @@ def init_db(db_path: str) -> None:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
         conn.executescript(_POST_MIGRATION_SQL)
         _drop_legacy_entry_columns(conn)
+        _migrate_category_to_event(conn)
 
         seeded = conn.execute("SELECT value FROM meta WHERE key='defaults_seeded'").fetchone()
         if not seeded:

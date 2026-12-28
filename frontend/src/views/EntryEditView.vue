@@ -12,14 +12,14 @@ import { assetUrl } from '@/utils/base'
 const route = useRoute()
 const router = useRouter()
 const store = useBlacklistStore()
-const { options } = storeToRefs(store)
+const { options, events } = storeToRefs(store)
 
 const isEdit = computed(() => route.name === 'entry-edit')
 const entryId = computed(() => (isEdit.value ? Number(route.params.id) : 0))
 
 const title = ref('')
 const brand = ref('')
-const category = ref('')
+const event = ref('')
 const blockedOn = ref(new Date().toISOString().slice(0, 10))
 const level = ref(2)
 const rating = ref(0)
@@ -36,12 +36,13 @@ const preview = computed(() => previewUrl.value || assetUrl(image.value))
 
 onMounted(async () => {
   await store.fetchOptions()
+  void store.fetchEvents()
   if (!isEdit.value) return
   try {
     const item = await api.get<Entry>(`/api/entries/${entryId.value}`)
     title.value = item.title === '所有' ? '' : item.title
     brand.value = item.brand
-    category.value = item.category
+    event.value = item.event
     blockedOn.value = item.blocked_on
     level.value = item.level || 2
     rating.value = item.rating || 0
@@ -85,7 +86,7 @@ async function clearImage() {
   }
 }
 
-/** 新填的品牌 / 原因 / 分类自动进字典，下次下拉就能直接选 */
+/** 新填的品牌 / 原因自动进字典，下次下拉就能直接选 */
 async function ensureOption(kind: OptionKind, name: string) {
   if (!name) return
   if (options.value[kind].some((o) => o.name === name)) return
@@ -108,7 +109,7 @@ async function submit() {
     const payload: EntryInput = {
       title: title.value.trim() || '所有',
       brand: brand.value.trim(),
-      category: category.value.trim(),
+      event: event.value.trim(),
       blocked_on: blockedOn.value,
       level: level.value,
       rating: rating.value,
@@ -126,7 +127,6 @@ async function submit() {
     // 同步自定义字典
     await Promise.all([
       ensureOption('brand', brand.value.trim()),
-      ensureOption('category', category.value.trim()),
       ...selectedReasons.value.map((r) => ensureOption('reason', r)),
     ])
     if (pendingFile.value) {
@@ -189,6 +189,21 @@ async function submit() {
           <span class="field-hint">留空表示拉黑该品牌下的所有商品</span>
         </label>
 
+        <label class="field span-2">
+          <span class="field-label">事件（为什么拉黑）</span>
+          <input
+            v-model="event"
+            class="input"
+            list="event-options"
+            maxlength="200"
+            placeholder="例如：喝完半小时拉肚子 / 吃出异物 / 售后不处理"
+          />
+          <datalist id="event-options">
+            <option v-for="e in events" :key="e.name" :value="e.name" />
+          </datalist>
+          <span class="field-hint">每次踩雷记一条事件，之后再逐条添加；输入时会提示以前写过的事件</span>
+        </label>
+
         <div class="field span-2">
           <span class="field-label">拉黑原因（可多选 / 自定义）</span>
           <div class="chip-row">
@@ -224,14 +239,6 @@ async function submit() {
             <button type="button" class="btn btn-ghost" @click="addCustomReason">添加</button>
           </div>
         </div>
-
-        <label class="field">
-          <span class="field-label">分类</span>
-          <input v-model="category" class="input" list="category-options" maxlength="60" placeholder="如：食品" />
-          <datalist id="category-options">
-            <option v-for="o in options.category" :key="o.id" :value="o.name" />
-          </datalist>
-        </label>
 
         <div class="field span-2">
           <span class="field-label">拉黑等级</span>

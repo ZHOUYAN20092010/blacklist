@@ -95,7 +95,7 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>清空记录</h3>
-      <p class="muted">删除所有记录与图片，保留品牌 / 原因 / 分类字典。</p>
+      <p class="muted">删除所有记录与图片，保留品牌 / 拉黑原因字典。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-danger" @click="clearAll">清空全部记录</button>
       </div>

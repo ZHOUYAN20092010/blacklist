@@ -10,7 +10,7 @@ from errors import ApiError
 ENTRY_COLUMNS = (
     "title",
     "brand",
-    "category",
+    "event",
     "reasons",
     "level",
     "rating",
@@ -22,13 +22,12 @@ ENTRY_COLUMNS = (
     "image",
 )
 
-OPTION_KINDS = ("brand", "reason", "category")
+OPTION_KINDS = ("brand", "reason")
 
 # 字典类型 → entries 里对应的列（reason 是逗号分隔的多选列）
 OPTION_COLUMN = {
     "brand": "brand",
     "reason": "reasons",
-    "category": "category",
 }
 
 
@@ -65,7 +64,7 @@ def list_entries(
     *,
     q: str = "",
     brand: str = "",
-    category: str = "",
+    event: str = "",
     reason: str = "",
     active: str = "",
     level: int | None = None,
@@ -77,15 +76,15 @@ def list_entries(
     if q.strip():
         like = f"%{q.strip()}%"
         clauses.append(
-            "(title LIKE ? OR brand LIKE ? OR category LIKE ? OR reasons LIKE ? OR note LIKE ?)"
+            "(title LIKE ? OR brand LIKE ? OR event LIKE ? OR reasons LIKE ? OR note LIKE ?)"
         )
         params.extend([like] * 5)
     if brand.strip():
         clauses.append("brand = ?")
         params.append(brand.strip())
-    if category.strip():
-        clauses.append("category = ?")
-        params.append(category.strip())
+    if event.strip():
+        clauses.append("event = ?")
+        params.append(event.strip())
     if reason.strip():
         clauses.append("(',' || reasons || ',') LIKE ('%,' || ? || ',%')")
         params.append(reason.strip())
@@ -148,6 +147,15 @@ def delete_entry(conn: sqlite3.Connection, entry_id: int) -> None:
 
 def set_entry_image(conn: sqlite3.Connection, entry_id: int, image: str) -> None:
     conn.execute("UPDATE entries SET image = ? WHERE id = ?", (image, entry_id))
+
+
+def list_events(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """从已有记录里汇总去重的事件（名称 + 使用次数），供输入建议与筛选使用。"""
+    rows = conn.execute(
+        "SELECT event AS name, COUNT(*) AS count FROM entries "
+        "WHERE TRIM(event) <> '' GROUP BY event ORDER BY count DESC, event ASC"
+    ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def list_options(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:

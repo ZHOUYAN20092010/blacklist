@@ -3,7 +3,7 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
 
 路由总表（文件底部 register）：
   GET    /health                         存活检查
-  GET    /api/entries                    列表（?q=&brand=&category=&reason=&active=&level=&sort=）
+  GET    /api/entries                    列表（?q=&brand=&event=&reason=&active=&level=&sort=）
   POST   /api/entries                    新建，201
   GET    /api/entries/{id}               详情
   PUT/PATCH /api/entries/{id}            部分更新
@@ -12,7 +12,8 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
   DELETE /api/entries/{id}/cover         删除图片，204
   POST   /api/entries/{id}/unblock       解封 {note}
   POST   /api/entries/{id}/reblock       重新拉黑
-  GET    /api/options                    自定义字典（品牌 / 原因 / 分类，带引用数）
+  GET    /api/events                     已有事件（去重汇总，供建议与筛选）
+  GET    /api/options                    自定义字典（品牌 / 原因，带引用数）
   POST   /api/options/{kind}             新增字典项，201
   PUT/PATCH /api/options/{kind}/{id}     重命名 / 改备注（联动已有记录）
   DELETE /api/options/{kind}/{id}        删除（有引用时 409）
@@ -86,7 +87,7 @@ async def entry_collection(request: web.Request) -> web.StreamResponse:
             cfg,
             q=params.get("q", ""),
             brand=params.get("brand", ""),
-            category=params.get("category", ""),
+            event=params.get("event", ""),
             reason=params.get("reason", ""),
             active=params.get("active", ""),
             level=_query_int(params.get("level", ""), "等级"),
@@ -133,6 +134,10 @@ async def reblock_entry(request: web.Request) -> web.StreamResponse:
     return web.json_response(
         service.set_active(_cfg(request), _int_id(request, "记录"), True)
     )
+
+
+async def event_collection(request: web.Request) -> web.StreamResponse:
+    return web.json_response(service.list_events(_cfg(request)))
 
 
 async def option_collection(request: web.Request) -> web.StreamResponse:
@@ -183,6 +188,7 @@ def register(app: web.Application) -> None:
     app.router.add_delete("/api/entries/{id}/cover", remove_cover)
     app.router.add_post("/api/entries/{id}/unblock", unblock_entry)
     app.router.add_post("/api/entries/{id}/reblock", reblock_entry)
+    app.router.add_get("/api/events", event_collection)
     app.router.add_get("/api/options", option_collection)
     app.router.add_post("/api/options/{kind}", option_item)
     app.router.add_put("/api/options/{kind}/{id}", option_item)

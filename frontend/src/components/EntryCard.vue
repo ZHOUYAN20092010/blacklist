@@ -19,7 +19,6 @@ const photo = computed(() => assetUrl(props.entry.image))
     <div class="entry-top">
       <div class="entry-origin">
         <span v-if="entry.brand" class="entry-brand">{{ entry.brand }}</span>
-        <span v-if="entry.category" class="entry-cat">{{ entry.category }}</span>
         <span v-if="!entry.active" class="unblocked-pill">已解封</span>
       </div>
       <span class="level-badge" :class="level.tone">{{ level.label }}</span>
@@ -34,6 +33,8 @@ const photo = computed(() => assetUrl(props.entry.image))
         <div v-if="reasons.length" class="reason-list">
           <span v-for="r in reasons" :key="r" class="reason-tag">{{ r }}</span>
         </div>
+
+        <p v-if="entry.event" class="entry-event">{{ entry.event }}</p>
 
         <div v-if="entry.rating > 0" class="rating-row" :aria-label="`踩雷指数 ${entry.rating} 星`">
           <span class="rating-star" :class="{ 'is-on': i <= entry.rating }" v-for="i in 5" :key="i">★</span>

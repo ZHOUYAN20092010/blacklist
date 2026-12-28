@@ -10,7 +10,7 @@ import type { Entry } from '@/types'
 import { askConfirm } from '@/utils/confirm'
 
 const store = useBlacklistStore()
-const { entries, options, stats, loading, error, q, brand, category, reason, active, level, sort } =
+const { entries, options, events, stats, loading, error, q, brand, event, reason, active, level, sort } =
   storeToRefs(store)
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -26,7 +26,7 @@ onMounted(() => {
 })
 
 // 筛选条件变化就重新请求；搜索输入做 250ms 防抖
-watch([brand, category, reason, active, level, sort], () => void store.fetchEntries())
+watch([brand, event, reason, active, level, sort], () => void store.fetchEntries())
 watch(q, () => {
   if (searchTimer) clearTimeout(searchTimer)
   searchTimer = setTimeout(() => void store.fetchEntries(), 250)
@@ -77,7 +77,7 @@ async function toggleEntry(entry: Entry) {
     <section class="card filters">
       <div class="search-box">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input v-model="q" class="input" type="search" placeholder="搜名称、品牌、原因、备注…" />
+        <input v-model="q" class="input" type="search" placeholder="搜品牌、名称、事件、原因、备注…" />
       </div>
 
       <div class="filter-row">
@@ -94,9 +94,9 @@ async function toggleEntry(entry: Entry) {
           <option value="">全部原因</option>
           <option v-for="o in options.reason" :key="o.id" :value="o.name">{{ o.name }} ({{ o.count }})</option>
         </select>
-        <select v-model="category" class="select" aria-label="按分类筛选">
-          <option value="">全部分类</option>
-          <option v-for="o in options.category" :key="o.id" :value="o.name">{{ o.name }} ({{ o.count }})</option>
+        <select v-model="event" class="select" aria-label="按事件筛选">
+          <option value="">全部事件</option>
+          <option v-for="e in events" :key="e.name" :value="e.name">{{ e.name }} ({{ e.count }})</option>
         </select>
         <select v-model.number="level" class="select" aria-label="按等级筛选">
           <option :value="null">全部等级</option>
