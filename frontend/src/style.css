@@ -2,6 +2,7 @@
    设计变量集中在 :root，改色只动这里。 */
 :root {
   color-scheme: light dark;
+  /* 顶部安全区（刘海 / 状态栏）；HA iframe 里由 html.is-embedded 置 0 */
   --safe-top: env(safe-area-inset-top, 0px);
   --bg: #fffaf7;
   --bg-soft: #fff2ec;
@@ -495,4 +496,41 @@ h1, h2, h3, p { margin-top: 0; }
 @media (max-width: 700px) {
   .form-grid, .detail-grid, .option-cols, .stat-grid { grid-template-columns: minmax(0, 1fr); }
   .brand-hint { display: none; }
+}
+
+/* ---------- HA ingress 面板 / iframe 卡片：顶部安全区按 0 算 ----------
+   HA 侧栏面板和仪表盘 iframe 卡片里，状态栏与 HA 顶栏已由外层让开；
+   但 iOS 在 iframe 内仍会把 env(safe-area-inset-top) 报成刘海高度（约 59px），
+   照它留白顶部就会多出一大块空白。index.html 在首屏渲染前加 is-embedded，
+   这里把 --safe-top 归零；底部安全区保留，悬浮栏仍要避开手势条。 */
+html.is-embedded {
+  --safe-top: 0px;
+}
+
+/* ---------- ?embed=1：HA 仪表盘 iframe 卡片的紧凑布局 ---------- */
+:root[data-embed='1'] body { overscroll-behavior: contain; }
+
+:root[data-embed='1'] .app-side,
+:root[data-embed='1'] .side-toggle,
+:root[data-embed='1'] .brand-hint { display: none; }
+
+:root[data-embed='1'] .app-col { margin-left: 0; }
+
+:root[data-embed='1'] .topbar { padding: 10px 14px 6px; }
+:root[data-embed='1'] .brand { font-size: 1.35rem; }
+
+:root[data-embed='1'] .app-main,
+:root[data-embed='1'] .app-main.no-chrome { padding-top: 12px; }
+:root[data-embed='1'] .app-main { padding-left: 14px; padding-right: 14px; }
+:root[data-embed='1'] .app-main.with-tab {
+  padding-bottom: calc(108px + env(safe-area-inset-bottom));
+}
+
+:root[data-embed='1'] .hero { padding: 2px 0; }
+:root[data-embed='1'] .hero-title { font-size: clamp(1.6rem, 6vw, 2.2rem); }
+:root[data-embed='1'] .page { gap: 14px; }
+:root[data-embed='1'] .tabbar { bottom: calc(10px + env(safe-area-inset-bottom)); }
+:root[data-embed='1'] .fab {
+  width: 46px; height: 46px;
+  bottom: calc(88px + env(safe-area-inset-bottom));
 }

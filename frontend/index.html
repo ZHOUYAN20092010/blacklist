@@ -28,6 +28,11 @@
         } catch (err) {
           /* 隐私模式下 sessionStorage 不可用，忽略 */
         }
+        // 首屏渲染前就标记嵌入态：HA 面板 / iframe 卡片里外层已让开状态栏，
+        // iOS 却仍会把 env(safe-area-inset-top) 报成刘海高度，导致顶部多出一大块空白。
+        if (window.self !== window.top || /^\/api\/hassio_ingress\//.test(location.pathname)) {
+          root.classList.add('is-embedded')
+        }
         if (embed === '1' || embed === 'true') root.dataset.embed = '1'
         if (theme === 'dark' || theme === 'light') root.dataset.theme = theme
       })()
