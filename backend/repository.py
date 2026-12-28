@@ -30,6 +30,14 @@ OPTION_COLUMN = {
     "reason": "reasons",
 }
 
+# 品牌关联备注的最大长度（与 service 共用）
+RELATION_NOTE_MAX = 300
+
+
+def canonical_brand_pair(a: str, b: str) -> tuple[str, str]:
+    """无向关联归一化：保证 brand_a <= brand_b，避免 A-B / B-A 存两份。"""
+    return (a, b) if a <= b else (b, a)
+
 
 def _row_to_entry(row: sqlite3.Row) -> dict[str, Any]:
     item = dict(row)
@@ -189,6 +197,15 @@ def insert_option(conn: sqlite3.Connection, kind: str, name: str, note: str = ""
     return int(cur.lastrowid)
 
 
+def ensure_option(conn: sqlite3.Connection, kind: str, name: str, created_at: str = "") -> bool:
+    """选项不存在时补一条（用于品牌关联自动把新品牌纳入字典）。"""
+    cur = conn.execute(
+        "INSERT OR IGNORE INTO options(kind, name, note, created_at) VALUES (?, ?, '', ?)",
+        (kind, name, created_at),
+    )
+    return cur.rowcount > 0
+
+
 def rename_option(
     conn: sqlite3.Connection, kind: str, option_id: int, name: str, note: str | None
 ) -> None:
@@ -222,9 +239,126 @@ def rename_option(
             new_val = name if val == old_name else val
         conn.execute(f"UPDATE entries SET {column} = ? WHERE id = ?", (new_val, row["id"]))
 
+    if kind == "brand":
+        _rename_brand_relations(conn, old_name, name)
+
+
+def _merge_relation_notes(*notes: str) -> str:
+    parts: list[str] = []
+    for raw in notes:
+        text = (raw or "").strip()
+        if text and text not in parts:
+            parts.append(text)
+    return "；".join(parts)[:RELATION_NOTE_MAX]
+
+
+def _rename_brand_relations(conn: sqlite3.Connection, old_name: str, new_name: str) -> None:
+    """品牌改名时同步关联；若改名后与已有配对撞车，合并备注并去重。"""
+    rows = conn.execute(
+        "SELECT id, brand_a, brand_b, note FROM brand_relations "
+        "WHERE brand_a = ? OR brand_b = ?",
+        (old_name, old_name),
+    ).fetchall()
+    for row in rows:
+        a = new_name if row["brand_a"] == old_name else row["brand_a"]
+        b = new_name if row["brand_b"] == old_name else row["brand_b"]
+        if a == b:
+            # 例如把 A 改名成 B，原有的 A-B 关联就成了自己关联自己，直接删掉
+            conn.execute("DELETE FROM brand_relations WHERE id = ?", (row["id"],))
+            continue
+        a, b = canonical_brand_pair(a, b)
+        conflict = conn.execute(
+            "SELECT id, note FROM brand_relations WHERE brand_a = ? AND brand_b = ? AND id != ?",
+            (a, b, row["id"]),
+        ).fetchone()
+        if conflict:
+            merged = _merge_relation_notes(conflict["note"], row["note"])
+            conn.execute(
+                "UPDATE brand_relations SET note = ? WHERE id = ?",
+                (merged, conflict["id"]),
+            )
+            conn.execute("DELETE FROM brand_relations WHERE id = ?", (row["id"],))
+        else:
+            conn.execute(
+                "UPDATE brand_relations SET brand_a = ?, brand_b = ? WHERE id = ?",
+                (a, b, row["id"]),
+            )
+
 
 def delete_option(conn: sqlite3.Connection, kind: str, option_id: int) -> None:
+    old = get_option(conn, kind, option_id)
+    if kind == "brand" and old:
+        # 品牌被删掉后，跟它相关的关联也没有意义了，一并清理
+        conn.execute(
+            "DELETE FROM brand_relations WHERE brand_a = ? OR brand_b = ?",
+            (old["name"], old["name"]),
+        )
     conn.execute("DELETE FROM options WHERE kind = ? AND id = ?", (kind, option_id))
+
+
+# ------------------------------------------------- 品牌关联
+
+
+def list_brand_relations(conn: sqlite3.Connection, brand: str = "") -> list[dict[str, Any]]:
+    target = brand.strip()
+    if target:
+        rows = conn.execute(
+            "SELECT * FROM brand_relations WHERE brand_a = ? OR brand_b = ? "
+            "ORDER BY updated_at DESC, id DESC",
+            (target, target),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM brand_relations ORDER BY updated_at DESC, id DESC"
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_brand_relation(conn: sqlite3.Connection, relation_id: int) -> dict[str, Any] | None:
+    row = conn.execute(
+        "SELECT * FROM brand_relations WHERE id = ?", (relation_id,)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def find_brand_relation(
+    conn: sqlite3.Connection, brand_a: str, brand_b: str
+) -> dict[str, Any] | None:
+    a, b = canonical_brand_pair(brand_a, brand_b)
+    row = conn.execute(
+        "SELECT * FROM brand_relations WHERE brand_a = ? AND brand_b = ?", (a, b)
+    ).fetchone()
+    return dict(row) if row else None
+
+
+def insert_brand_relation(
+    conn: sqlite3.Connection,
+    brand_a: str,
+    brand_b: str,
+    note: str = "",
+    created_at: str = "",
+    updated_at: str = "",
+) -> int:
+    a, b = canonical_brand_pair(brand_a, brand_b)
+    cur = conn.execute(
+        "INSERT INTO brand_relations(brand_a, brand_b, note, created_at, updated_at) "
+        "VALUES (?, ?, ?, ?, ?)",
+        (a, b, note, created_at, updated_at or created_at),
+    )
+    return int(cur.lastrowid)
+
+
+def update_brand_relation_note(
+    conn: sqlite3.Connection, relation_id: int, note: str, updated_at: str
+) -> None:
+    conn.execute(
+        "UPDATE brand_relations SET note = ?, updated_at = ? WHERE id = ?",
+        (note, updated_at, relation_id),
+    )
+
+
+def delete_brand_relation(conn: sqlite3.Connection, relation_id: int) -> None:
+    conn.execute("DELETE FROM brand_relations WHERE id = ?", (relation_id,))
 
 
 def all_entries(conn: sqlite3.Connection) -> list[dict[str, Any]]:
@@ -251,6 +385,31 @@ def import_options(conn: sqlite3.Connection, groups: dict[str, Any]) -> int:
                 (kind, name, note[:200]),
             )
             count += cur.rowcount
+    return count
+
+
+def import_brand_relations(
+    conn: sqlite3.Connection, items: list[Any], created_at: str = ""
+) -> int:
+    """导入品牌关联；重复配对跳过，缺失的品牌自动补进字典。"""
+    count = 0
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        a = str(item.get("brand_a") or item.get("brand") or "").strip()[:60]
+        b = str(item.get("brand_b") or item.get("related") or "").strip()[:60]
+        if not a or not b or a == b:
+            continue
+        note = str(item.get("note", "") or "").strip()[:RELATION_NOTE_MAX]
+        ensure_option(conn, "brand", a, created_at)
+        ensure_option(conn, "brand", b, created_at)
+        ca, cb = canonical_brand_pair(a, b)
+        cur = conn.execute(
+            "INSERT OR IGNORE INTO brand_relations"
+            "(brand_a, brand_b, note, created_at, updated_at) VALUES (?, ?, ?, ?, ?)",
+            (ca, cb, note, created_at, created_at),
+        )
+        count += cur.rowcount
     return count
 
 

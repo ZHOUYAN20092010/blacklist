@@ -15,8 +15,12 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
   GET    /api/events                     已有事件（去重汇总，供建议与筛选）
   GET    /api/options                    自定义字典（品牌 / 原因，带引用数）
   POST   /api/options/{kind}             新增字典项，201
-  PUT/PATCH /api/options/{kind}/{id}     重命名 / 改备注（联动已有记录）
+  PUT/PATCH /api/options/{kind}/{id}     重命名 / 改备注（联动已有记录与品牌关联）
   DELETE /api/options/{kind}/{id}        删除（有引用时 409）
+  GET    /api/brand-relations            品牌关联列表（?brand= 只看某品牌）
+  POST   /api/brand-relations            新建品牌关联 {brand, related, note}，201
+  PUT/PATCH /api/brand-relations/{id}    修改关联备注 {note}
+  DELETE /api/brand-relations/{id}       删除品牌关联，204
   GET    /api/stats                      统计
   GET    /api/export                     导出全部数据（JSON）
   POST   /api/import                     导入数据（JSON）
@@ -160,6 +164,28 @@ async def option_item(request: web.Request) -> web.StreamResponse:
     )
 
 
+async def brand_relation_collection(request: web.Request) -> web.StreamResponse:
+    cfg = _cfg(request)
+    if request.method == "POST":
+        return web.json_response(
+            service.create_brand_relation(cfg, await _json_body(request)), status=201
+        )
+    return web.json_response(
+        service.list_brand_relations(cfg, request.rel_url.query.get("brand", ""))
+    )
+
+
+async def brand_relation_item(request: web.Request) -> web.StreamResponse:
+    cfg = _cfg(request)
+    relation_id = _int_id(request, "品牌关联")
+    if request.method == "DELETE":
+        service.delete_brand_relation(cfg, relation_id)
+        return web.Response(status=204)
+    return web.json_response(
+        service.update_brand_relation(cfg, relation_id, await _json_body(request))
+    )
+
+
 async def get_stats(request: web.Request) -> web.StreamResponse:
     return web.json_response(service.stats(_cfg(request)))
 
@@ -194,6 +220,11 @@ def register(app: web.Application) -> None:
     app.router.add_put("/api/options/{kind}/{id}", option_item)
     app.router.add_patch("/api/options/{kind}/{id}", option_item)
     app.router.add_delete("/api/options/{kind}/{id}", option_item)
+    app.router.add_get("/api/brand-relations", brand_relation_collection)
+    app.router.add_post("/api/brand-relations", brand_relation_collection)
+    app.router.add_put("/api/brand-relations/{id}", brand_relation_item)
+    app.router.add_patch("/api/brand-relations/{id}", brand_relation_item)
+    app.router.add_delete("/api/brand-relations/{id}", brand_relation_item)
     app.router.add_get("/api/stats", get_stats)
     app.router.add_get("/api/export", export_data)
     app.router.add_post("/api/import", import_data)

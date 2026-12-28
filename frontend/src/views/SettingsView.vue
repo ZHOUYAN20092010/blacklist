@@ -44,7 +44,8 @@ async function importJson(event: Event) {
   try {
     const parsed = JSON.parse(await file.text()) as unknown
     const res = await store.importData(parsed)
-    showToast(`导入完成：新增 ${res.entries} 条记录、${res.options} 个字典项`)
+    const relationPart = res.brand_relations ? `、${res.brand_relations} 组品牌关联` : ''
+    showToast(`导入完成：新增 ${res.entries} 条记录、${res.options} 个字典项${relationPart}`)
   } catch (err) {
     error.value = err instanceof Error ? err.message : '导入失败，请确认文件格式正确'
   } finally {
@@ -83,7 +84,7 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>备份与迁移</h3>
-      <p class="muted">导出包含全部拉黑记录和自定义字典；导入时同名同日期的记录默认跳过，不会重复。</p>
+      <p class="muted">导出包含全部拉黑记录、自定义字典与品牌关联；导入时同名同日期的记录默认跳过，不会重复。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-primary" @click="exportJson">导出 JSON</button>
         <label class="btn btn-ghost" :class="{ 'is-disabled': busy }">
@@ -95,7 +96,7 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>清空记录</h3>
-      <p class="muted">删除所有记录与图片，保留品牌 / 拉黑原因字典。</p>
+      <p class="muted">删除所有记录与图片，保留品牌 / 拉黑原因字典与品牌关联。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-danger" @click="clearAll">清空全部记录</button>
       </div>

@@ -4,15 +4,16 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import { api } from '@/api/client'
-import { LEVELS, splitNames } from '@/data/options'
+import { LEVELS, relationOther, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
-import type { Entry, EntryInput, OptionKind } from '@/types'
+import type { BrandRelation, Entry, EntryInput, OptionKind } from '@/types'
 import { assetUrl } from '@/utils/base'
+import { askConfirm } from '@/utils/confirm'
 
 const route = useRoute()
 const router = useRouter()
 const store = useBlacklistStore()
-const { options, events } = storeToRefs(store)
+const { options, events, brandRelations } = storeToRefs(store)
 
 const isEdit = computed(() => route.name === 'entry-edit')
 const entryId = computed(() => (isEdit.value ? Number(route.params.id) : 0))
@@ -32,10 +33,21 @@ const previewUrl = ref('')
 const saving = ref(false)
 const error = ref('')
 
+// 品牌关联（可选属性）
+const relationBrand = ref('')
+const relationNote = ref('')
+const relationError = ref('')
+const currentBrand = computed(() => brand.value.trim())
+const currentRelations = computed(() => relationsFor(brandRelations.value, currentBrand.value))
+const relatedBrandOptions = computed(() => {
+  const linked = new Set(currentRelations.value.map((r) => r.other))
+  return options.value.brand.filter((o) => o.name !== currentBrand.value && !linked.has(o.name))
+})
+
 const preview = computed(() => previewUrl.value || assetUrl(image.value))
 
 onMounted(async () => {
-  await store.fetchOptions()
+  await Promise.all([store.fetchOptions(), store.fetchBrandRelations()])
   void store.fetchEvents()
   if (!isEdit.value) return
   try {
@@ -94,6 +106,61 @@ async function ensureOption(kind: OptionKind, name: string) {
     await store.createOption(kind, name)
   } catch {
     /* 并发或已存在，不阻塞保存 */
+  }
+}
+
+async function addRelation() {
+  relationError.value = ''
+  const current = currentBrand.value
+  const related = relationBrand.value.trim()
+  if (!current) {
+    relationError.value = '请先填写品牌，再添加关联'
+    return
+  }
+  if (!related) {
+    relationError.value = '请填写要关联的品牌'
+    return
+  }
+  if (related === current) {
+    relationError.value = '品牌不能关联自己'
+    return
+  }
+  try {
+    await store.createBrandRelation(current, related, relationNote.value.trim())
+    relationBrand.value = ''
+    relationNote.value = ''
+  } catch (err) {
+    relationError.value = err instanceof Error ? err.message : '添加关联失败'
+  }
+}
+
+async function saveRelationNote(rel: BrandRelation & { other: string }, event: Event) {
+  const input = event.target as HTMLInputElement
+  const note = input.value.trim()
+  if (note === rel.note) {
+    input.value = rel.note
+    return
+  }
+  relationError.value = ''
+  try {
+    await store.updateBrandRelation(rel.id, note)
+  } catch (err) {
+    relationError.value = err instanceof Error ? err.message : '备注保存失败'
+    input.value = rel.note
+  }
+}
+
+async function removeRelation(rel: BrandRelation & { other: string }) {
+  relationError.value = ''
+  const ok = await askConfirm(
+    `确定删除「${currentBrand.value}」与「${relationOther(rel, currentBrand.value)}」的关联吗？`,
+    { title: '删除品牌关联', danger: true, confirmText: '删除' },
+  )
+  if (!ok) return
+  try {
+    await store.deleteBrandRelation(rel.id)
+  } catch (err) {
+    relationError.value = err instanceof Error ? err.message : '删除关联失败'
   }
 }
 
@@ -181,6 +248,63 @@ async function submit() {
             </button>
           </div>
           <span class="field-hint">输入新品牌保存后会自动加入品牌字典</span>
+        </div>
+
+        <div class="field span-2">
+          <span class="field-label">品牌关联（选填）</span>
+          <div v-if="!currentBrand" class="field-hint">先填写品牌，再给它关联其他品牌并写备注</div>
+          <template v-else>
+            <div v-if="currentRelations.length" class="relation-list">
+              <div v-for="r in currentRelations" :key="r.id" class="relation-row">
+                <span class="relation-brand">{{ r.other }}</span>
+                <input
+                  class="input relation-note"
+                  :value="r.note"
+                  maxlength="300"
+                  placeholder="自定义备注，如：同一集团旗下 / 换壳重来"
+                  @change="saveRelationNote(r, $event)"
+                />
+                <button
+                  type="button"
+                  class="icon-btn"
+                  aria-label="删除关联"
+                  @click="removeRelation(r)"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="relation-add">
+              <input
+                v-model="relationBrand"
+                class="input"
+                list="relation-brand-options"
+                maxlength="60"
+                placeholder="关联品牌，例如：某乳业"
+                @keydown.enter.prevent="addRelation"
+              />
+              <datalist id="relation-brand-options">
+                <option v-for="o in relatedBrandOptions" :key="o.id" :value="o.name" />
+              </datalist>
+              <input
+                v-model="relationNote"
+                class="input"
+                maxlength="300"
+                placeholder="关联备注（选填）"
+                @keydown.enter.prevent="addRelation"
+              />
+              <button
+                type="button"
+                class="btn btn-ghost"
+                :disabled="!currentBrand || !relationBrand.trim() || relationBrand.trim() === currentBrand"
+                @click="addRelation"
+              >
+                添加关联
+              </button>
+            </div>
+            <span class="field-hint">品牌关联对所有同品牌记录生效，可备注关系（如同一公司、换包装重卖）</span>
+          </template>
+          <span v-if="relationError" class="field-error">{{ relationError }}</span>
         </div>
 
         <label class="field span-2">

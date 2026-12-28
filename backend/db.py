@@ -52,6 +52,20 @@ CREATE TABLE IF NOT EXISTS options (
 );
 CREATE INDEX IF NOT EXISTS idx_options_kind ON options(kind);
 
+-- 品牌关联：两个品牌之间的无向关联 + 自定义备注。
+-- 为避免 A-B 与 B-A 重复，写入时按字典序归一化为 brand_a <= brand_b。
+CREATE TABLE IF NOT EXISTS brand_relations (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    brand_a    TEXT NOT NULL,
+    brand_b    TEXT NOT NULL,
+    note       TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL DEFAULT '',
+    UNIQUE(brand_a, brand_b)
+);
+CREATE INDEX IF NOT EXISTS idx_brand_relations_a ON brand_relations(brand_a);
+CREATE INDEX IF NOT EXISTS idx_brand_relations_b ON brand_relations(brand_b);
+
 CREATE TABLE IF NOT EXISTS meta (
     key   TEXT PRIMARY KEY,
     value TEXT NOT NULL DEFAULT ''

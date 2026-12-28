@@ -286,6 +286,69 @@ def delete_option(cfg: Config, kind: str, option_id: int) -> None:
         repo.delete_option(conn, kind, option_id)
 
 
+# ------------------------------------------------- 品牌关联
+
+
+def _clean_brand_label(value: Any, label: str) -> str:
+    text = str(value or "").strip()
+    if not text:
+        raise ApiError(400, f"{label}不能为空")
+    if len(text) > 60:
+        raise ApiError(400, f"{label}不能超过 60 个字")
+    return text
+
+
+def _clean_relation_note(value: Any) -> str:
+    text = str(value or "").strip()
+    if len(text) > repo.RELATION_NOTE_MAX:
+        raise ApiError(400, f"关联备注不能超过 {repo.RELATION_NOTE_MAX} 个字")
+    return text
+
+
+def list_brand_relations(cfg: Config, brand: str = "") -> list[dict[str, Any]]:
+    with db.connect(cfg.db_path) as conn:
+        return repo.list_brand_relations(conn, brand)
+
+
+def create_brand_relation(cfg: Config, payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ApiError(400, "请求体必须是 JSON 对象")
+    brand = _clean_brand_label(payload.get("brand"), "品牌")
+    related = _clean_brand_label(payload.get("related"), "关联品牌")
+    if brand == related:
+        raise ApiError(400, "品牌不能关联自己")
+    note = _clean_relation_note(payload.get("note"))
+    now = _now()
+    with db.connect(cfg.db_path) as conn:
+        if repo.find_brand_relation(conn, brand, related):
+            raise ApiError(409, "这两个品牌已经有关联了")
+        # 关联里的新品牌自动补进品牌字典，避免下拉和筛选里缺项
+        repo.ensure_option(conn, "brand", brand, now)
+        repo.ensure_option(conn, "brand", related, now)
+        rel_id = repo.insert_brand_relation(conn, brand, related, note, now, now)
+        return repo.get_brand_relation(conn, rel_id) or {}
+
+
+def update_brand_relation(cfg: Config, relation_id: int, payload: Any) -> dict[str, Any]:
+    if not isinstance(payload, dict):
+        raise ApiError(400, "请求体必须是 JSON 对象")
+    if "note" not in payload:
+        raise ApiError(400, "请提供 note")
+    note = _clean_relation_note(payload.get("note"))
+    with db.connect(cfg.db_path) as conn:
+        if repo.get_brand_relation(conn, relation_id) is None:
+            raise ApiError(404, "品牌关联不存在")
+        repo.update_brand_relation_note(conn, relation_id, note, _now())
+        return repo.get_brand_relation(conn, relation_id) or {}
+
+
+def delete_brand_relation(cfg: Config, relation_id: int) -> None:
+    with db.connect(cfg.db_path) as conn:
+        if repo.get_brand_relation(conn, relation_id) is None:
+            raise ApiError(404, "品牌关联不存在")
+        repo.delete_brand_relation(conn, relation_id)
+
+
 # ------------------------------------------------- 统计
 
 
@@ -293,6 +356,7 @@ def stats(cfg: Config) -> dict[str, Any]:
     with db.connect(cfg.db_path) as conn:
         entries = repo.all_entries(conn)
         options = repo.list_options(conn)
+        relation_count = len(repo.list_brand_relations(conn))
 
     active = [e for e in entries if e["active"]]
     reasons: dict[str, int] = {}
@@ -332,6 +396,7 @@ def stats(cfg: Config) -> dict[str, Any]:
         "unblocked": len(entries) - len(active),
         "brand_options": len(options["brand"]),
         "reason_options": len(options["reason"]),
+        "brand_relations": relation_count,
         "by_level": {str(k): v for k, v in by_level.items()},
         "top_reasons": [{"name": k, "count": v} for k, v in top_reasons],
         "top_brands": [{"name": k, "count": v} for k, v in top_brands],
@@ -402,16 +467,21 @@ def export_data(cfg: Config) -> dict[str, Any]:
     with db.connect(cfg.db_path) as conn:
         entries = repo.all_entries(conn)
         options = repo.list_options(conn)
+        relations = repo.list_brand_relations(conn)
     groups = {
         kind: [{"name": o["name"], "note": o["note"]} for o in items]
         for kind, items in options.items()
     }
     return {
         "app": "blacklist",
-        "version": 1,
+        "version": 2,
         "exported_at": _now(),
         "entries": entries,
         "options": groups,
+        "brand_relations": [
+            {"brand_a": r["brand_a"], "brand_b": r["brand_b"], "note": r["note"]}
+            for r in relations
+        ],
     }
 
 
@@ -424,10 +494,18 @@ def import_data(cfg: Config, payload: Any) -> dict[str, int]:
     raw_options = payload.get("options", {})
     if not isinstance(raw_options, dict):
         raise ApiError(400, "options 必须是对象")
+    raw_relations = payload.get("brand_relations", [])
+    if not isinstance(raw_relations, list):
+        raise ApiError(400, "brand_relations 必须是数组")
     with db.connect(cfg.db_path) as conn:
         added_options = repo.import_options(conn, raw_options)
+        added_relations = repo.import_brand_relations(conn, raw_relations, _now())
         added_entries = repo.import_entries(conn, entries, overwrite=cfg.import_overwrite)
-    return {"entries": added_entries, "options": added_options}
+    return {
+        "entries": added_entries,
+        "options": added_options,
+        "brand_relations": added_relations,
+    }
 
 
 def clear_all(cfg: Config) -> dict[str, int]:

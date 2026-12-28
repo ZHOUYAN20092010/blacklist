@@ -5,11 +5,11 @@ import { storeToRefs } from 'pinia'
 
 import { OPTION_TABS } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
-import type { OptionItem, OptionKind } from '@/types'
+import type { BrandRelation, OptionItem, OptionKind } from '@/types'
 import { askConfirm } from '@/utils/confirm'
 
 const store = useBlacklistStore()
-const { options } = storeToRefs(store)
+const { options, brandRelations } = storeToRefs(store)
 
 const activeTab = ref<OptionKind>('brand')
 const newName = ref('')
@@ -17,6 +17,12 @@ const editingId = ref<number | null>(null)
 const editingName = ref('')
 const error = ref('')
 const toast = ref('')
+
+// 品牌关联管理
+const relFrom = ref('')
+const relTo = ref('')
+const relNote = ref('')
+const relError = ref('')
 
 const current = computed(() => options.value[activeTab.value] ?? [])
 const tabMeta = computed(() => OPTION_TABS.find((t) => t.kind === activeTab.value)!)
@@ -81,6 +87,62 @@ async function remove(item: OptionItem) {
     error.value = err instanceof Error ? err.message : '删除失败'
   }
 }
+
+async function addRelation() {
+  relError.value = ''
+  const from = relFrom.value.trim()
+  const to = relTo.value.trim()
+  if (!from || !to) {
+    relError.value = '请填写要关联的两个品牌'
+    return
+  }
+  if (from === to) {
+    relError.value = '品牌不能关联自己'
+    return
+  }
+  try {
+    await store.createBrandRelation(from, to, relNote.value.trim())
+    relFrom.value = ''
+    relTo.value = ''
+    relNote.value = ''
+    showToast(`已关联「${from}」与「${to}」`)
+  } catch (err) {
+    relError.value = err instanceof Error ? err.message : '添加关联失败'
+  }
+}
+
+async function saveRelNote(item: BrandRelation, event: Event) {
+  const input = event.target as HTMLInputElement
+  const note = input.value.trim()
+  if (note === item.note) {
+    input.value = item.note
+    return
+  }
+  relError.value = ''
+  try {
+    await store.updateBrandRelation(item.id, note)
+    showToast('备注已保存')
+  } catch (err) {
+    relError.value = err instanceof Error ? err.message : '备注保存失败'
+    input.value = item.note
+  }
+}
+
+async function removeRelation(item: BrandRelation) {
+  relError.value = ''
+  const ok = await askConfirm(`确定删除「${item.brand_a}」与「${item.brand_b}」的关联吗？`, {
+    title: '删除品牌关联',
+    danger: true,
+    confirmText: '删除',
+  })
+  if (!ok) return
+  try {
+    await store.deleteBrandRelation(item.id)
+    showToast('已删除关联')
+  } catch (err) {
+    relError.value = err instanceof Error ? err.message : '删除关联失败'
+  }
+}
 </script>
 
 <template>
@@ -95,7 +157,7 @@ async function remove(item: OptionItem) {
     <section class="hero">
       <p class="page-kicker">CUSTOM DICTIONARY</p>
       <h1 class="hero-title">自定义字典</h1>
-      <p class="hero-sub">品牌、拉黑原因都由你定；改名会联动已有记录，删除前会检查引用。事件随每条记录直接填写。</p>
+      <p class="hero-sub">品牌、拉黑原因都由你定；品牌之间可建立关联并写备注；改名会联动已有记录与关联，删除前会检查引用。事件随每条记录直接填写。</p>
     </section>
 
     <div class="filter-scroll">
@@ -162,6 +224,76 @@ async function remove(item: OptionItem) {
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
             </button>
           </template>
+        </div>
+      </div>
+    </section>
+
+    <section v-if="activeTab === 'brand'" class="card option-card">
+      <div class="option-card-head">
+        <h3>品牌关联</h3>
+        <span class="muted">{{ brandRelations.length }} 组 · 关联对所有同品牌记录生效</span>
+      </div>
+      <p v-if="relError" class="field-error">{{ relError }}</p>
+
+      <div class="relation-add relation-add-dict">
+        <input
+          v-model="relFrom"
+          class="input"
+          list="rel-from-options"
+          maxlength="60"
+          placeholder="品牌 A"
+          @keydown.enter.prevent="addRelation"
+        />
+        <datalist id="rel-from-options">
+          <option v-for="o in options.brand" :key="o.id" :value="o.name" />
+        </datalist>
+        <span class="relation-link-mark">↔</span>
+        <input
+          v-model="relTo"
+          class="input"
+          list="rel-to-options"
+          maxlength="60"
+          placeholder="品牌 B"
+          @keydown.enter.prevent="addRelation"
+        />
+        <datalist id="rel-to-options">
+          <option v-for="o in options.brand" :key="o.id" :value="o.name" />
+        </datalist>
+        <input
+          v-model="relNote"
+          class="input"
+          maxlength="300"
+          placeholder="关联备注（选填），如：同一集团旗下"
+          @keydown.enter.prevent="addRelation"
+        />
+        <button
+          type="button"
+          class="btn btn-primary"
+          :disabled="!relFrom.trim() || !relTo.trim() || relFrom.trim() === relTo.trim()"
+          @click="addRelation"
+        >
+          添加关联
+        </button>
+      </div>
+
+      <div v-if="!brandRelations.length" class="option-empty">
+        还没有品牌关联。填写两个品牌和备注，说明它们之间的关系（同一公司、换壳重来等）。
+      </div>
+      <div v-else class="option-list">
+        <div v-for="item in brandRelations" :key="item.id" class="relation-option-row">
+          <div class="relation-option-head">
+            <span class="relation-pair">{{ item.brand_a }} ↔ {{ item.brand_b }}</span>
+            <button type="button" class="icon-btn" aria-label="删除关联" @click="removeRelation(item)">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
+            </button>
+          </div>
+          <input
+            class="input relation-note"
+            :value="item.note"
+            maxlength="300"
+            placeholder="自定义备注（失焦自动保存）"
+            @change="saveRelNote(item, $event)"
+          />
         </div>
       </div>
     </section>

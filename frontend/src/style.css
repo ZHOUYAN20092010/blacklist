@@ -266,6 +266,7 @@ h1, h2, h3, p { margin-top: 0; }
 .field { display: grid; gap: 7px; }
 .field-label { color: var(--text-2); font-size: 0.8125rem; font-weight: 700; }
 .field-hint { color: var(--muted); font-size: 0.75rem; }
+.field-error { color: var(--danger); font-size: 0.78rem; }
 .input, .textarea, .select {
   width: 100%; padding: 11px 14px;
   border: 1px solid var(--separator); border-radius: 14px;
@@ -387,6 +388,36 @@ h1, h2, h3, p { margin-top: 0; }
 .rating-label { margin-left: 6px; color: var(--muted); font-size: 0.7rem; }
 .entry-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.75rem; }
 .entry-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--separator); }
+
+/* ---------- 品牌关联 ---------- */
+.relation-list { display: grid; gap: 8px; }
+.relation-row {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 12px; background: var(--fill);
+}
+.relation-row.is-static { flex-wrap: wrap; }
+.relation-brand { flex: none; color: var(--accent-deep); font-size: 0.875rem; font-weight: 700; }
+.relation-note { flex: 1; min-width: 130px; padding: 8px 11px; font-size: 0.82rem; border-radius: 10px; }
+.relation-row .relation-note { background: var(--surface); }
+.relation-note-text { flex: 1; min-width: 0; color: var(--text-2); font-size: 0.875rem; white-space: pre-wrap; }
+.relation-add { display: flex; flex-wrap: wrap; gap: 8px; }
+.relation-add .input { flex: 1 1 140px; min-width: 0; }
+.relation-add .btn { flex: none; }
+.relation-link-mark { align-self: center; color: var(--muted); font-weight: 700; }
+.entry-relations { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.relation-chip {
+  max-width: 100%; padding: 2px 9px; border-radius: 999px;
+  background: var(--fill-strong); color: var(--accent-deep);
+  font-size: 0.72rem; font-weight: 650;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.relation-option-row {
+  display: grid; gap: 7px; padding: 10px;
+  border-radius: 14px; background: var(--fill);
+}
+.relation-option-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.relation-pair { min-width: 0; color: var(--accent-deep); font-size: 0.875rem; font-weight: 700; overflow-wrap: anywhere; }
+.relation-option-row .relation-note { width: 100%; background: var(--surface); }
 
 /* ---------- 表单 / 详情 ---------- */
 .form-page, .detail-page { display: grid; gap: 16px; }

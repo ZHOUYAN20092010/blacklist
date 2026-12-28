@@ -36,12 +36,22 @@ export type EntryInput = Partial<
   reasons?: string | string[]
 }
 
+export interface BrandRelation {
+  id: number
+  brand_a: string
+  brand_b: string
+  note: string
+  created_at: string
+  updated_at: string
+}
+
 export interface Stats {
   total: number
   active: number
   unblocked: number
   brand_options: number
   reason_options: number
+  brand_relations: number
   by_level: Record<string, number>
   top_reasons: { name: string; count: number }[]
   top_brands: { name: string; count: number }[]
@@ -54,4 +64,5 @@ export interface ExportData {
   exported_at: string
   entries: Entry[]
   options: Record<OptionKind, { name: string; note: string }[]>
+  brand_relations: { brand_a: string; brand_b: string; note: string }[]
 }

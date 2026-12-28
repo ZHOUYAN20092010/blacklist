@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { api } from '@/api/client'
-import { levelInfo, splitNames } from '@/data/options'
+import { levelInfo, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
 import { assetUrl } from '@/utils/base'
@@ -21,6 +21,7 @@ const busy = ref(false)
 const level = computed(() => levelInfo(entry.value?.level ?? 2))
 const reasons = computed(() => splitNames(entry.value?.reasons))
 const photo = computed(() => assetUrl(entry.value?.image))
+const relations = computed(() => relationsFor(store.brandRelations, entry.value?.brand ?? ''))
 
 async function load() {
   try {
@@ -30,7 +31,9 @@ async function load() {
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await Promise.all([load(), store.fetchBrandRelations()])
+})
 
 async function toggleActive() {
   if (!entry.value) return
@@ -110,6 +113,19 @@ async function remove() {
       <div v-if="entry.event" class="card detail-block">
         <h3>拉黑事件</h3>
         <p>{{ entry.event }}</p>
+      </div>
+
+      <div v-if="relations.length" class="card detail-block">
+        <h3>品牌关联</h3>
+        <div class="relation-list">
+          <div v-for="r in relations" :key="r.id" class="relation-row is-static">
+            <RouterLink :to="{ path: '/', query: { brand: r.other } }" class="relation-brand">
+              {{ r.other }}
+            </RouterLink>
+            <span v-if="r.note" class="relation-note-text">{{ r.note }}</span>
+            <span v-else class="muted">未填备注</span>
+          </div>
+        </div>
       </div>
 
       <div v-if="entry.note" class="card detail-block">

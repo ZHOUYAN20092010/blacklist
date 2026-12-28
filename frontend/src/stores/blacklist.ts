@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
 import { api } from '@/api/client'
-import type { Entry, EntryInput, ExportData, OptionKind, OptionsMap, Stats } from '@/types'
+import type { BrandRelation, Entry, EntryInput, ExportData, OptionKind, OptionsMap, Stats } from '@/types'
 
 export type ActiveFilter = 'all' | '1' | '0'
 export type SortKey = 'recent' | 'oldest' | 'level' | 'brand'
@@ -19,6 +19,7 @@ function buildQuery(params: Record<string, string | number | null | undefined>):
 export const useBlacklistStore = defineStore('blacklist', () => {
   const entries = ref<Entry[]>([])
   const options = ref<OptionsMap>({ brand: [], reason: [] })
+  const brandRelations = ref<BrandRelation[]>([])
   const events = ref<{ name: string; count: number }[]>([])
   const stats = ref<Stats | null>(null)
   const loading = ref(false)
@@ -59,6 +60,14 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     options.value = await api.get<OptionsMap>('/api/options')
   }
 
+  async function fetchBrandRelations() {
+    try {
+      brandRelations.value = await api.get<BrandRelation[]>('/api/brand-relations')
+    } catch {
+      /* 品牌关联加载失败不阻塞主流程 */
+    }
+  }
+
   async function fetchEvents() {
     try {
       events.value = await api.get<{ name: string; count: number }[]>('/api/events')
@@ -77,7 +86,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
 
   /** 任何数据变更后同步刷新字典与统计，保证下拉和计数总是最新 */
   async function refreshMeta() {
-    await Promise.all([fetchOptions(), fetchEvents(), fetchStats()])
+    await Promise.all([fetchOptions(), fetchBrandRelations(), fetchEvents(), fetchStats()])
   }
 
   async function refreshAll() {
@@ -150,12 +159,33 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     await refreshMeta()
   }
 
+  async function createBrandRelation(brand: string, related: string, note = '') {
+    const item = await api.post<BrandRelation>('/api/brand-relations', { brand, related, note })
+    await Promise.all([fetchOptions(), fetchBrandRelations(), fetchStats()])
+    return item
+  }
+
+  async function updateBrandRelation(id: number, note: string) {
+    const item = await api.patch<BrandRelation>(`/api/brand-relations/${id}`, { note })
+    await fetchBrandRelations()
+    return item
+  }
+
+  async function deleteBrandRelation(id: number) {
+    await api.del(`/api/brand-relations/${id}`)
+    await Promise.all([fetchBrandRelations(), fetchStats()])
+  }
+
   async function exportData() {
     return api.get<ExportData>('/api/export')
   }
 
   async function importData(data: unknown) {
-    const res = await api.post<{ entries: number; options: number }>('/api/import', data)
+    const res = await api.post<{
+      entries: number
+      options: number
+      brand_relations?: number
+    }>('/api/import', data)
     await refreshAll()
     return res
   }
@@ -169,6 +199,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
   return {
     entries,
     options,
+    brandRelations,
     events,
     stats,
     loading,
@@ -184,6 +215,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     resetFilters,
     fetchEntries,
     fetchOptions,
+    fetchBrandRelations,
     fetchEvents,
     fetchStats,
     refreshMeta,
@@ -197,6 +229,9 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     createOption,
     updateOption,
     deleteOption,
+    createBrandRelation,
+    updateBrandRelation,
+    deleteBrandRelation,
     exportData,
     importData,
     clearAll,

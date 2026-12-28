@@ -2,16 +2,19 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { levelInfo, splitNames } from '@/data/options'
+import { levelInfo, relationsFor, splitNames } from '@/data/options'
+import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
 import { assetUrl } from '@/utils/base'
 
 const props = defineProps<{ entry: Entry }>()
 const emit = defineEmits<{ toggle: [entry: Entry] }>()
+const store = useBlacklistStore()
 
 const level = computed(() => levelInfo(props.entry.level))
 const reasons = computed(() => splitNames(props.entry.reasons))
 const photo = computed(() => assetUrl(props.entry.image))
+const relations = computed(() => relationsFor(store.brandRelations, props.entry.brand))
 </script>
 
 <template>
@@ -35,6 +38,12 @@ const photo = computed(() => assetUrl(props.entry.image))
         </div>
 
         <p v-if="entry.event" class="entry-event">{{ entry.event }}</p>
+
+        <div v-if="relations.length" class="entry-relations">
+          <span v-for="r in relations" :key="r.id" class="relation-chip" :title="r.note">
+            关联 {{ r.other }}<template v-if="r.note"> · {{ r.note }}</template>
+          </span>
+        </div>
 
         <div v-if="entry.rating > 0" class="rating-row" :aria-label="`踩雷指数 ${entry.rating} 星`">
           <span class="rating-star" :class="{ 'is-on': i <= entry.rating }" v-for="i in 5" :key="i">★</span>

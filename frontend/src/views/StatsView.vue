@@ -49,6 +49,8 @@ const maxLevel = computed(() =>
         <div class="stat-card"><strong>{{ stats.active }}</strong><span>拉黑中</span></div>
         <div class="stat-card"><strong>{{ stats.unblocked }}</strong><span>已解封</span></div>
         <div class="stat-card"><strong>{{ stats.brand_options }}</strong><span>自定义品牌</span></div>
+        <div class="stat-card"><strong>{{ stats.brand_relations }}</strong><span>品牌关联</span></div>
+        <div class="stat-card"><strong>{{ stats.reason_options }}</strong><span>拉黑原因</span></div>
       </div>
 
       <section class="card">

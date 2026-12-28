@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import EntryCard from '@/components/EntryCard.vue'
@@ -10,6 +10,7 @@ import type { Entry } from '@/types'
 import { askConfirm } from '@/utils/confirm'
 
 const store = useBlacklistStore()
+const route = useRoute()
 const { entries, options, events, stats, loading, error, q, brand, event, reason, active, level, sort } =
   storeToRefs(store)
 
@@ -22,6 +23,9 @@ function showToast(msg: string) {
 }
 
 onMounted(() => {
+  // 从详情页点「品牌关联」跳过来时，自动按该品牌筛选
+  const queryBrand = route.query.brand
+  if (typeof queryBrand === 'string' && queryBrand.trim()) store.brand = queryBrand.trim()
   void store.refreshAll()
 })
 
