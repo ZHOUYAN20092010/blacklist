@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- 资源相对路径靠这个 base 解析；HA ingress 下由后端按 X-Ingress-Path 替换 -->
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#fffaf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#120e0d" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>避雷本 · 拉黑记录</title>
+    <script>
+      // 嵌进 Home Assistant 仪表盘时：?embed=1 紧凑布局；?theme=dark|light 强制主题
+      (function () {
+        var root = document.documentElement
+        var params = new URLSearchParams(location.search)
+        var embed = params.get('embed')
+        var theme = params.get('theme')
+        try {
+          if (embed === '1' || embed === 'true') sessionStorage.setItem('blacklist:embed', '1')
+          if (embed === '0') sessionStorage.removeItem('blacklist:embed')
+          if (theme === 'dark' || theme === 'light') sessionStorage.setItem('blacklist:theme', theme)
+          else theme = sessionStorage.getItem('blacklist:theme') || ''
+          if (embed !== '1' && embed !== 'true' && sessionStorage.getItem('blacklist:embed') === '1') {
+            embed = '1'
+          }
+        } catch (err) {
+          /* 隐私模式下 sessionStorage 不可用，忽略 */
+        }
+        if (embed === '1' || embed === 'true') root.dataset.embed = '1'
+        if (theme === 'dark' || theme === 'light') root.dataset.theme = theme
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

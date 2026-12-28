@@ -1,0 +1,18 @@
+# 构建上下文需要前端源码（Node 阶段现打 dist），只排除本机产物与依赖
+.git
+.gitignore
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+backend/data
+frontend/dist
+frontend/.env
+frontend/.env.*
+.env
+.env.*
+.build
+scripts
+.vscode
+README.md
+*.md

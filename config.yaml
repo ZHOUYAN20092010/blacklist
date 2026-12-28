@@ -1,0 +1,37 @@
+name: 避雷本 · 拉黑记录
+version: "0.1.0"
+slug: blacklist_notes
+description: 记录拉黑商品与品牌，自定义拉黑原因、等级与分类（Vue 3 + aiohttp + SQLite），可在侧栏直接打开
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: false
+watchdog: http://[HOST]:[PORT:8104]/health
+ports:
+  8104/tcp: 8104
+ports_description:
+  8104/tcp: 直连入口（手机 / 电脑 / HA iframe 卡片），走 ingress 时用不到
+
+# 这两个参数会写进 /data/options.json，由 backend/config.py 读取；
+# 环境变量优先级更高，命令行调试时可以直接覆盖。
+options:
+  # 导入 JSON 时是否覆盖同名同日期记录；false = 只补新增，不覆盖已有
+  import_overwrite: false
+schema:
+  import_overwrite: bool
+
+build:
+  args:
+    BUILD_FROM: docker.m.daocloud.io/library/python:3.13-slim
+    BUILD_NODE: docker.m.daocloud.io/library/node:22-alpine
+
+# 走 ingress：页面直接嵌在 HA 里打开，出现在左侧栏，不占额外域名和端口。
+# 不要再加 webui：Supervisor 只要看到 webui 就把 ingress_panel 置 false。
+ingress: true
+ingress_port: 8104
+ingress_panel: true
+# 新版 Supervisor 可能忽略 ingress_panel，装完需在加载项详情页手动打开「在侧边栏显示」
+panel_icon: mdi:shield-alert-outline
+panel_title: 避雷本

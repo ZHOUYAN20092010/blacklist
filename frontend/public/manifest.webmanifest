@@ -1,0 +1,11 @@
+{
+  "name": "避雷本 · 拉黑记录",
+  "short_name": "避雷本",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fffaf7",
+  "theme_color": "#e0523d",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
