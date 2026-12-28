@@ -22,7 +22,6 @@ ENV PYTHONUNBUFFERED=1 \
     PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple \
     PORT=8104 \
     DB_PATH=/data/blacklist.db \
-    MEDIA_DIR=/data/media \
     STATIC_DIR=/app/static
 
 WORKDIR /app

@@ -1,6 +1,6 @@
 /**
  * 类型化 fetch 封装：
- * - 开发时留空 BASE，由 Vite 把 /api、/media 代理到后端 8104
+ * - 开发时留空 BASE，由 Vite 把 /api 代理到后端 8104
  * - HA ingress 下从 location 取请求前缀（utils/base.ts）
  * - 4xx 不重试；5xx / 网络错误最多重试 3 次
  * - 错误统一抛 ApiError，页面只展示 message
@@ -71,19 +71,10 @@ async function readError(res: Response): Promise<string> {
   }
 }
 
-async function uploadImage<T>(path: string, file: File): Promise<T> {
-  const form = new FormData()
-  form.append('file', file)
-  const res = await fetch(`${BASE}${path}`, { method: 'POST', body: form })
-  if (!res.ok) throw new ApiError(await readError(res), res.status)
-  return (await res.json()) as T
-}
-
 export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body }),
   put: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PUT', body }),
   patch: <T>(path: string, body?: unknown) => request<T>(path, { method: 'PATCH', body }),
   del: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
-  uploadImage: <T>(path: string, file: File) => uploadImage<T>(path, file),
 }

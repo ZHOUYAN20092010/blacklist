@@ -1,11 +1,11 @@
 # 避雷本 · 拉黑记录
 
-记录踩雷的商品、店铺或品牌，自定义品牌、拉黑原因与等级，支持品牌关联备注、解封 / 重新拉黑、图片、统计与 JSON 备份。
+记录踩雷的商品、店铺或品牌，自定义品牌、拉黑原因与等级，支持品牌关联备注、解封 / 重新拉黑、统计与 JSON 备份。
 沿用本系列项目的同一套架构：**Vue 3 + TypeScript + Pinia + Vite** 前端、**aiohttp + SQLite** 后端、**Home Assistant 加载项**（ingress 面板）形态。
 
 ## 功能
 
-- **拉黑记录**：品牌（必填，排在最上方）、名称（选填，留空默认为「所有」，表示拉黑该品牌全部商品）、事件（为什么拉黑，每条记录写一条，可后期逐条添加）、拉黑原因（多选）、拉黑等级（谨慎 / 踩雷 / 封杀）、踩雷指数（1–5 星）、日期、图片、备注。
+- **拉黑记录**：品牌（必填，排在最上方）、名称（选填，留空默认为「所有」，表示拉黑该品牌全部商品）、事件（已有事件直接点选，点 ＋ 可新增）、拉黑原因（多选）、拉黑等级（谨慎 / 踩雷 / 封杀）、踩雷指数（1–5 星）、日期、备注。
 - **品牌关联（可选属性）**：品牌之间可建立无向关联并写自定义备注（如同一集团旗下、换壳重来），关联对所有同品牌记录生效。新建 / 编辑记录时可直接关联品牌、修改或删除备注；详情页展示并可点关联品牌跳转到对应筛选，卡片上也会显示关联提示；字典页可统一管理全部关联。品牌改名会联动更新关联，删除品牌时自动清理相关关联。
 - **自定义字典**：品牌 / 拉黑原因随时增删改；改名自动联动已有记录；删除时检查引用数量，仍被使用会提示先改记录。新建记录时输入的新品牌、新原因会自动加入字典。事件不做预设字典，填写时会自动提示以前写过的事件。
 - **筛选与状态**：关键词搜索、按品牌 / 事件 / 原因 / 等级 / 状态筛选、多种排序；支持「解封」与「重新拉黑」，历史记录保留。
@@ -25,7 +25,7 @@ blacklist/
 │   ├── config.py        # 环境变量 / /data/options.json → Config
 │   ├── db.py            # SQLite 建表、连接管理、首次默认字典
 │   ├── repository.py    # SQL 层
-│   ├── service.py       # 校验、统计、封面图片、导入导出
+│   ├── service.py       # 校验、统计、导入导出
 │   ├── routes.py        # HTTP 控制器
 │   └── errors.py        # ApiError
 ├── frontend/
@@ -52,7 +52,7 @@ python -m pip install -r backend/requirements.txt
 python backend/app.py
 ```
 
-前端开发（另开一个终端；Vite 5173 自动代理 `/api` 与 `/media` 到 8104）：
+前端开发（另开一个终端；Vite 5173 自动代理 `/api` 到 8104）：
 
 ```bash
 cd frontend
@@ -81,7 +81,7 @@ python scripts/test_api.py
 
 安装后如果侧栏没出现入口，到加载项详情页手动打开「在侧边栏显示」（新版 Supervisor 有时会忽略 `ingress_panel`）。直连入口为 `http://<HA-IP>:8104`。
 
-HA 加载项模式下数据位于 `/data/blacklist.db`，图片位于 `/data/media`；升级加载项不会删除 `/data`。
+HA 加载项模式下数据位于 `/data/blacklist.db`；升级加载项不会删除 `/data`。
 
 ## API 一览
 
@@ -90,7 +90,6 @@ HA 加载项模式下数据位于 `/data/blacklist.db`，图片位于 `/data/med
 | GET | `/health` | 存活检查 |
 | GET / POST | `/api/entries` | 列表（支持 `q/brand/event/reason/active/level/sort`）/ 新建 |
 | GET / PUT / PATCH / DELETE | `/api/entries/{id}` | 详情 / 更新 / 删除 |
-| POST / DELETE | `/api/entries/{id}/cover` | 上传 / 删除图片（`multipart`，字段名 `file`，≤5MB） |
 | POST | `/api/entries/{id}/unblock` | 解封 `{note}` |
 | POST | `/api/entries/{id}/reblock` | 重新拉黑 |
 | GET | `/api/events` | 已有事件去重汇总（供输入建议与筛选） |

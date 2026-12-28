@@ -8,8 +8,6 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
   GET    /api/entries/{id}               详情
   PUT/PATCH /api/entries/{id}            部分更新
   DELETE /api/entries/{id}               删除，204
-  POST   /api/entries/{id}/cover         上传图片（multipart，字段名 file）
-  DELETE /api/entries/{id}/cover         删除图片，204
   POST   /api/entries/{id}/unblock       解封 {note}
   POST   /api/entries/{id}/reblock       重新拉黑
   GET    /api/events                     已有事件（去重汇总，供建议与筛选）
@@ -66,17 +64,6 @@ async def _json_body(request: web.Request) -> Any:
         raise ApiError(400, "请求体不是合法 JSON") from exc
 
 
-async def _read_image(request: web.Request) -> tuple[str, bytes]:
-    try:
-        reader = await request.multipart()
-    except (AssertionError, ValueError, web.HTTPException) as exc:
-        raise ApiError(400, "请用 multipart/form-data 上传图片，字段名 file") from exc
-    field = await reader.next()
-    if field is None or field.name != "file":
-        raise ApiError(400, "请选择名为 file 的图片字段")
-    return field.headers.get("Content-Type", ""), await field.read(decode=False)
-
-
 async def health(_: web.Request) -> web.StreamResponse:
     return web.json_response({"ok": True})
 
@@ -111,19 +98,6 @@ async def entry_item(request: web.Request) -> web.StreamResponse:
             service.update_entry(cfg, entry_id, await _json_body(request))
         )
     return web.json_response(service.get_entry(cfg, entry_id))
-
-
-async def upload_cover(request: web.Request) -> web.StreamResponse:
-    content_type, content = await _read_image(request)
-    image = service.save_cover(
-        _cfg(request), _int_id(request, "记录"), content_type, content
-    )
-    return web.json_response({"image": image})
-
-
-async def remove_cover(request: web.Request) -> web.StreamResponse:
-    service.remove_cover(_cfg(request), _int_id(request, "记录"))
-    return web.Response(status=204)
 
 
 async def unblock_entry(request: web.Request) -> web.StreamResponse:
@@ -210,8 +184,6 @@ def register(app: web.Application) -> None:
     app.router.add_put("/api/entries/{id}", entry_item)
     app.router.add_patch("/api/entries/{id}", entry_item)
     app.router.add_delete("/api/entries/{id}", entry_item)
-    app.router.add_post("/api/entries/{id}/cover", upload_cover)
-    app.router.add_delete("/api/entries/{id}/cover", remove_cover)
     app.router.add_post("/api/entries/{id}/unblock", unblock_entry)
     app.router.add_post("/api/entries/{id}/reblock", reblock_entry)
     app.router.add_get("/api/events", event_collection)

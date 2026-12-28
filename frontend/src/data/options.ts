@@ -8,8 +8,8 @@ export const LEVELS = [
 ] as const
 
 export const OPTION_TABS = [
-  { kind: 'brand', label: '品牌', placeholder: '例如：某奶制品' },
-  { kind: 'reason', label: '拉黑原因', placeholder: '例如：喝完拉肚子' },
+  { kind: 'brand', label: '品牌', placeholder: '名称' },
+  { kind: 'reason', label: '拉黑原因', placeholder: '名称' },
 ] as const
 
 export function levelInfo(level: number) {

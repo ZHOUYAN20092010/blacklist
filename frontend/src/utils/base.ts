@@ -6,11 +6,3 @@ export const INGRESS_PREFIX = (() => {
   const matched = location.pathname.match(/^\/api\/hassio_ingress\/[^/]+/)
   return matched ? matched[0] : ''
 })()
-
-/** 把后端返回的绝对路径（/media/x.jpg）转成当前入口下可用的地址。 */
-export function assetUrl(path: string | null | undefined): string {
-  if (!path) return ''
-  if (/^(https?:|data:|blob:)/i.test(path)) return path
-  const normalized = path.startsWith('/') ? path : `/${path}`
-  return `${INGRESS_PREFIX}${normalized}`
-}

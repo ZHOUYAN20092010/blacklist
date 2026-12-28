@@ -157,7 +157,7 @@ async function removeRelation(item: BrandRelation) {
     <section class="hero">
       <p class="page-kicker">CUSTOM DICTIONARY</p>
       <h1 class="hero-title">自定义字典</h1>
-      <p class="hero-sub">品牌、拉黑原因都由你定；品牌之间可建立关联并写备注；改名会联动已有记录与关联，删除前会检查引用。事件随每条记录直接填写。</p>
+      <p class="hero-sub">品牌与拉黑原因字典。</p>
     </section>
 
     <div class="filter-scroll">
@@ -179,7 +179,7 @@ async function removeRelation(item: BrandRelation) {
     <section class="card option-card">
       <div class="option-card-head">
         <h3>{{ tabMeta.label }}</h3>
-        <span class="muted">{{ current.length }} 项 · 数字为使用次数</span>
+        <span class="muted">{{ current.length }} 项</span>
       </div>
 
       <div class="input-row">
@@ -194,7 +194,7 @@ async function removeRelation(item: BrandRelation) {
       </div>
 
       <div v-if="!current.length" class="option-empty">
-        还没有{{ tabMeta.label }}，在上面输入框里加一个吧。
+        还没有{{ tabMeta.label }}
       </div>
       <div v-else class="option-list">
         <div
@@ -231,7 +231,7 @@ async function removeRelation(item: BrandRelation) {
     <section v-if="activeTab === 'brand'" class="card option-card">
       <div class="option-card-head">
         <h3>品牌关联</h3>
-        <span class="muted">{{ brandRelations.length }} 组 · 关联对所有同品牌记录生效</span>
+        <span class="muted">{{ brandRelations.length }} 组</span>
       </div>
       <p v-if="relError" class="field-error">{{ relError }}</p>
 
@@ -263,7 +263,7 @@ async function removeRelation(item: BrandRelation) {
           v-model="relNote"
           class="input"
           maxlength="300"
-          placeholder="关联备注（选填），如：同一集团旗下"
+          placeholder="备注"
           @keydown.enter.prevent="addRelation"
         />
         <button
@@ -277,7 +277,7 @@ async function removeRelation(item: BrandRelation) {
       </div>
 
       <div v-if="!brandRelations.length" class="option-empty">
-        还没有品牌关联。填写两个品牌和备注，说明它们之间的关系（同一公司、换壳重来等）。
+        还没有品牌关联
       </div>
       <div v-else class="option-list">
         <div v-for="item in brandRelations" :key="item.id" class="relation-option-row">
@@ -291,7 +291,7 @@ async function removeRelation(item: BrandRelation) {
             class="input relation-note"
             :value="item.note"
             maxlength="300"
-            placeholder="自定义备注（失焦自动保存）"
+            placeholder="备注"
             @change="saveRelNote(item, $event)"
           />
         </div>

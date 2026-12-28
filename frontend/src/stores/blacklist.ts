@@ -131,17 +131,6 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     return item
   }
 
-  async function uploadCover(id: number, file: File) {
-    const res = await api.uploadImage<{ image: string }>(`/api/entries/${id}/cover`, file)
-    await refreshAll()
-    return res.image
-  }
-
-  async function removeCover(id: number) {
-    await api.del(`/api/entries/${id}/cover`)
-    await refreshAll()
-  }
-
   async function createOption(kind: OptionKind, name: string, note = '') {
     const item = await api.post<{ id: number }>(`/api/options/${kind}`, { name, note })
     await refreshMeta()
@@ -224,8 +213,6 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     updateEntry,
     deleteEntry,
     setActive,
-    uploadCover,
-    removeCover,
     createOption,
     updateOption,
     deleteOption,

@@ -63,7 +63,6 @@ class Config:
     port: int
     db_path: str
     static_dir: str
-    media_dir: str
     cors_origins: tuple[str, ...]
     # 允许哪些页面把界面嵌进 iframe（Home Assistant 仪表盘用）；默认 "*"
     frame_ancestors: tuple[str, ...]
@@ -108,7 +107,6 @@ def load() -> Config:
         static_dir=_text(
             "STATIC_DIR", "static_dir", str(BASE_DIR.parent / "frontend" / "dist")
         ),
-        media_dir=_text("MEDIA_DIR", "media_dir", str(BASE_DIR / "data" / "media")),
         cors_origins=_env_list("CORS_ORIGINS"),
         frame_ancestors=_env_list("FRAME_ANCESTORS") or ("*",),
         import_overwrite=_flag("IMPORT_OVERWRITE", "import_overwrite"),

@@ -19,7 +19,6 @@ ENTRY_COLUMNS = (
     "unblocked_on",
     "unblock_note",
     "note",
-    "image",
 )
 
 OPTION_KINDS = ("brand", "reason")
@@ -151,10 +150,6 @@ def update_entry(conn: sqlite3.Connection, entry_id: int, patch: dict[str, Any])
 
 def delete_entry(conn: sqlite3.Connection, entry_id: int) -> None:
     conn.execute("DELETE FROM entries WHERE id = ?", (entry_id,))
-
-
-def set_entry_image(conn: sqlite3.Connection, entry_id: int, image: str) -> None:
-    conn.execute("UPDATE entries SET image = ? WHERE id = ?", (image, entry_id))
 
 
 def list_events(conn: sqlite3.Connection) -> list[dict[str, Any]]:

@@ -26,7 +26,6 @@ async def main() -> None:
             port=0,
             db_path=str(Path(tmp) / "test.db"),
             static_dir=str(ROOT / "frontend" / "dist"),
-            media_dir=str(Path(tmp) / "media"),
             cors_origins=(),
             frame_ancestors=("*",),
             import_overwrite=False,
@@ -76,7 +75,7 @@ async def main() -> None:
             assert entry["title"] == "所有"
             assert entry["active"] is True
             assert set(entry["reasons"].split(",")) == {"喝完拉肚子", "价格虚高"}
-            for removed in ("detail", "tags", "channel", "price", "category"):
+            for removed in ("detail", "tags", "channel", "price", "category", "image"):
                 assert removed not in entry
 
             # 3.5 品牌关联：创建 / 自动补品牌 / 去重 / 备注
@@ -161,24 +160,9 @@ async def main() -> None:
             res = await client.post(f"/api/entries/{eid}/reblock")
             assert (await res.json())["active"] is True
 
-            # 7. 封面上传与删除
-            from aiohttp import FormData
-
-            bad = FormData()
-            bad.add_field("wrong", b"x")
-            res = await client.post(f"/api/entries/{eid}/cover", data=bad)
-            assert res.status == 400
-
-            form = FormData()
-            form.add_field("file", b"\x89PNG\r\n\x1a\nfake", content_type="image/png")
-            res = await client.post(f"/api/entries/{eid}/cover", data=form)
-            assert res.status == 200, await res.text()
-            image = (await res.json())["image"]
-            assert image.startswith("/media/")
-            res = await client.get(image)
-            assert res.status == 200
-            res = await client.delete(f"/api/entries/{eid}/cover")
-            assert res.status == 204
+            # 7. 图片属性已移除，封面接口不存在
+            res = await client.post(f"/api/entries/{eid}/cover")
+            assert res.status in (404, 405)
 
             # 8. 统计 / 导出 / 导入（不覆盖模式）
             res = await client.get("/api/stats")
@@ -290,7 +274,7 @@ async def main() -> None:
         conn = sqlite3.connect(str(legacy_db))
         conn.row_factory = sqlite3.Row
         cols = {r["name"] for r in conn.execute("PRAGMA table_info(entries)")}
-        assert not (cols & {"detail", "tags", "channel", "price", "category"})
+        assert not (cols & {"detail", "tags", "channel", "price", "category", "image"})
         assert "event" in cols
         row = conn.execute("SELECT event, note FROM entries").fetchone()
         assert row["event"] == "饮品"

@@ -24,7 +24,6 @@ export interface Entry {
   unblocked_on: string
   unblock_note: string
   note: string
-  image: string
   created_at: string
   updated_at: string
 }

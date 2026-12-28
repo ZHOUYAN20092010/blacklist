@@ -6,7 +6,6 @@ import { api } from '@/api/client'
 import { levelInfo, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
-import { assetUrl } from '@/utils/base'
 import { askConfirm } from '@/utils/confirm'
 
 const route = useRoute()
@@ -20,7 +19,6 @@ const busy = ref(false)
 
 const level = computed(() => levelInfo(entry.value?.level ?? 2))
 const reasons = computed(() => splitNames(entry.value?.reasons))
-const photo = computed(() => assetUrl(entry.value?.image))
 const relations = computed(() => relationsFor(store.brandRelations, entry.value?.brand ?? ''))
 
 async function load() {
@@ -100,7 +98,6 @@ async function remove() {
               <span v-for="r in reasons" :key="r" class="reason-tag">{{ r }}</span>
             </div>
           </div>
-          <div v-if="photo" class="detail-photo"><img :src="photo" :alt="entry.title" /></div>
         </div>
       </div>
 

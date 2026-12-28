@@ -1,13 +1,9 @@
-"""业务层：校验、清洗、统计、图片与导入导出。"""
+"""业务层：校验、清洗、统计与导入导出。"""
 
 from __future__ import annotations
 
-import json
 import re
-import sqlite3
-import uuid
 from datetime import date, datetime
-from pathlib import Path
 from typing import Any
 
 import db
@@ -31,13 +27,6 @@ _INT_FIELDS: dict[str, tuple[int, int]] = {
     "active": (0, 1),
 }
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_IMAGE_TYPES = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-    "image/gif": ".gif",
-}
-MAX_COVER_BYTES = 5 * 1024 * 1024
 
 
 def _now() -> str:
@@ -183,12 +172,9 @@ def update_entry(cfg: Config, entry_id: int, payload: Any) -> dict[str, Any]:
 
 def delete_entry(cfg: Config, entry_id: int) -> None:
     with db.connect(cfg.db_path) as conn:
-        item = repo.get_entry(conn, entry_id)
-        if item is None:
+        if repo.get_entry(conn, entry_id) is None:
             raise ApiError(404, "记录不存在")
         repo.delete_entry(conn, entry_id)
-    if item.get("image"):
-        _remove_cover_file(cfg.media_dir, item["image"])
 
 
 def set_active(cfg: Config, entry_id: int, active: bool, note: str = "") -> dict[str, Any]:
@@ -408,58 +394,6 @@ def _split(raw: str) -> list[str]:
     return [p.strip() for p in (raw or "").replace("，", ",").split(",") if p.strip()]
 
 
-# ------------------------------------------------- 封面图片
-
-
-def _remove_cover_file(media_dir: str, image: str) -> None:
-    name = Path(image).name
-    if not name or name in (".", ".."):
-        return
-    try:
-        (Path(media_dir) / name).unlink(missing_ok=True)
-    except OSError:
-        pass
-
-
-def _write_cover_file(media_dir: str, content_type: str, content: bytes) -> str:
-    ext = _IMAGE_TYPES.get(content_type.split(";")[0].strip().lower())
-    if not ext:
-        raise ApiError(400, "仅支持 JPG / PNG / WebP / GIF 图片")
-    if not content:
-        raise ApiError(400, "图片内容为空")
-    if len(content) > MAX_COVER_BYTES:
-        raise ApiError(400, "图片不能超过 5MB")
-    root = Path(media_dir)
-    root.mkdir(parents=True, exist_ok=True)
-    filename = f"{datetime.now().strftime('%Y%m%d%H%M%S')}-{uuid.uuid4().hex[:10]}{ext}"
-    (root / filename).write_bytes(content)
-    return f"/media/{filename}"
-
-
-def save_cover(cfg: Config, entry_id: int, content_type: str, content: bytes) -> str:
-    with db.connect(cfg.db_path) as conn:
-        item = repo.get_entry(conn, entry_id)
-        if item is None:
-            raise ApiError(404, "记录不存在")
-        image = _write_cover_file(cfg.media_dir, content_type, content)
-        repo.set_entry_image(conn, entry_id, image)
-        old = item.get("image", "")
-    if old:
-        _remove_cover_file(cfg.media_dir, old)
-    return image
-
-
-def remove_cover(cfg: Config, entry_id: int) -> None:
-    with db.connect(cfg.db_path) as conn:
-        item = repo.get_entry(conn, entry_id)
-        if item is None:
-            raise ApiError(404, "记录不存在")
-        repo.set_entry_image(conn, entry_id, "")
-        old = item.get("image", "")
-    if old:
-        _remove_cover_file(cfg.media_dir, old)
-
-
 # ------------------------------------------------- 导入导出 / 清空
 
 
@@ -512,13 +446,4 @@ def clear_all(cfg: Config) -> dict[str, int]:
     with db.connect(cfg.db_path) as conn:
         count = conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
         conn.execute("DELETE FROM entries")
-    # 清空上传的图片文件
-    root = Path(cfg.media_dir)
-    if root.is_dir():
-        for file in root.iterdir():
-            if file.is_file():
-                try:
-                    file.unlink()
-                except OSError:
-                    pass
     return {"deleted": int(count)}

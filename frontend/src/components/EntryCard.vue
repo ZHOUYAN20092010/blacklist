@@ -5,7 +5,6 @@ import { RouterLink } from 'vue-router'
 import { levelInfo, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
-import { assetUrl } from '@/utils/base'
 
 const props = defineProps<{ entry: Entry }>()
 const emit = defineEmits<{ toggle: [entry: Entry] }>()
@@ -13,7 +12,6 @@ const store = useBlacklistStore()
 
 const level = computed(() => levelInfo(props.entry.level))
 const reasons = computed(() => splitNames(props.entry.reasons))
-const photo = computed(() => assetUrl(props.entry.image))
 const relations = computed(() => relationsFor(store.brandRelations, props.entry.brand))
 </script>
 
@@ -50,10 +48,6 @@ const relations = computed(() => relationsFor(store.brandRelations, props.entry.
           <span class="rating-label">踩雷指数</span>
         </div>
       </div>
-
-      <RouterLink v-if="photo" :to="`/entry/${entry.id}`" class="entry-photo">
-        <img :src="photo" :alt="entry.title" />
-      </RouterLink>
     </div>
 
     <div class="entry-meta">

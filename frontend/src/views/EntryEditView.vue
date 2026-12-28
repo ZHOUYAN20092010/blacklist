@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
@@ -7,7 +7,6 @@ import { api } from '@/api/client'
 import { LEVELS, relationOther, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { BrandRelation, Entry, EntryInput, OptionKind } from '@/types'
-import { assetUrl } from '@/utils/base'
 import { askConfirm } from '@/utils/confirm'
 
 const route = useRoute()
@@ -21,17 +20,42 @@ const entryId = computed(() => (isEdit.value ? Number(route.params.id) : 0))
 const title = ref('')
 const brand = ref('')
 const event = ref('')
+const addingEvent = ref(false)
+const newEvent = ref('')
+const eventInput = ref<HTMLInputElement | null>(null)
 const blockedOn = ref(new Date().toISOString().slice(0, 10))
 const level = ref(2)
 const rating = ref(0)
 const note = ref('')
 const selectedReasons = ref<string[]>([])
 const reasonInput = ref('')
-const image = ref('')
-const pendingFile = ref<File | null>(null)
-const previewUrl = ref('')
 const saving = ref(false)
 const error = ref('')
+
+// 事件：展示历史事件，点 + 可新增（单条记录一个事件）
+const eventChoices = computed(() => {
+  const list = [...events.value]
+  const current = event.value.trim()
+  if (current && !list.some((e) => e.name === current)) list.unshift({ name: current, count: 0 })
+  return list
+})
+
+function pickEvent(name: string) {
+  event.value = event.value === name ? '' : name
+}
+
+function startNewEvent() {
+  addingEvent.value = true
+  newEvent.value = ''
+  void nextTick(() => eventInput.value?.focus())
+}
+
+function confirmNewEvent() {
+  const name = newEvent.value.trim()
+  if (name) event.value = name
+  addingEvent.value = false
+  newEvent.value = ''
+}
 
 // 品牌关联（可选属性）
 const relationBrand = ref('')
@@ -43,8 +67,6 @@ const relatedBrandOptions = computed(() => {
   const linked = new Set(currentRelations.value.map((r) => r.other))
   return options.value.brand.filter((o) => o.name !== currentBrand.value && !linked.has(o.name))
 })
-
-const preview = computed(() => previewUrl.value || assetUrl(image.value))
 
 onMounted(async () => {
   await Promise.all([store.fetchOptions(), store.fetchBrandRelations()])
@@ -60,7 +82,6 @@ onMounted(async () => {
     rating.value = item.rating || 0
     note.value = item.note
     selectedReasons.value = splitNames(item.reasons)
-    image.value = item.image
   } catch (err) {
     error.value = err instanceof Error ? err.message : '加载记录失败'
   }
@@ -77,25 +98,6 @@ function addCustomReason() {
   if (!name) return
   if (!selectedReasons.value.includes(name)) selectedReasons.value.push(name)
   reasonInput.value = ''
-}
-
-function onFileChange(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  if (!file) return
-  pendingFile.value = file
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-  previewUrl.value = URL.createObjectURL(file)
-}
-
-async function clearImage() {
-  pendingFile.value = null
-  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value)
-  previewUrl.value = ''
-  if (isEdit.value && image.value) {
-    await store.removeCover(entryId.value)
-    image.value = ''
-  }
 }
 
 /** 新填的品牌 / 原因自动进字典，下次下拉就能直接选 */
@@ -196,9 +198,6 @@ async function submit() {
       ensureOption('brand', brand.value.trim()),
       ...selectedReasons.value.map((r) => ensureOption('reason', r)),
     ])
-    if (pendingFile.value) {
-      await store.uploadCover(id, pendingFile.value)
-    }
     await router.push(`/entry/${id}`)
   } catch (err) {
     error.value = err instanceof Error ? err.message : '保存失败'
@@ -224,13 +223,12 @@ async function submit() {
     <form class="card form-section" @submit.prevent="submit">
       <div class="form-grid">
         <div class="field span-2">
-          <span class="field-label">品牌 *（可自定义）</span>
+          <span class="field-label">品牌 *</span>
           <input
             v-model="brand"
             class="input"
             list="brand-options"
             maxlength="60"
-            placeholder="选择已有品牌，或直接输入新品牌"
           />
           <datalist id="brand-options">
             <option v-for="o in options.brand" :key="o.id" :value="o.name" />
@@ -247,89 +245,97 @@ async function submit() {
               {{ o.name }}
             </button>
           </div>
-          <span class="field-hint">输入新品牌保存后会自动加入品牌字典</span>
         </div>
 
-        <div class="field span-2">
-          <span class="field-label">品牌关联（选填）</span>
-          <div v-if="!currentBrand" class="field-hint">先填写品牌，再给它关联其他品牌并写备注</div>
-          <template v-else>
-            <div v-if="currentRelations.length" class="relation-list">
-              <div v-for="r in currentRelations" :key="r.id" class="relation-row">
-                <span class="relation-brand">{{ r.other }}</span>
-                <input
-                  class="input relation-note"
-                  :value="r.note"
-                  maxlength="300"
-                  placeholder="自定义备注，如：同一集团旗下 / 换壳重来"
-                  @change="saveRelationNote(r, $event)"
-                />
-                <button
-                  type="button"
-                  class="icon-btn"
-                  aria-label="删除关联"
-                  @click="removeRelation(r)"
-                >
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
-                </button>
-              </div>
-            </div>
-            <div class="relation-add">
+        <div v-if="currentBrand" class="field span-2">
+          <span class="field-label">品牌关联</span>
+          <div v-if="currentRelations.length" class="relation-list">
+            <div v-for="r in currentRelations" :key="r.id" class="relation-row">
+              <span class="relation-brand">{{ r.other }}</span>
               <input
-                v-model="relationBrand"
-                class="input"
-                list="relation-brand-options"
-                maxlength="60"
-                placeholder="关联品牌，例如：某乳业"
-                @keydown.enter.prevent="addRelation"
-              />
-              <datalist id="relation-brand-options">
-                <option v-for="o in relatedBrandOptions" :key="o.id" :value="o.name" />
-              </datalist>
-              <input
-                v-model="relationNote"
-                class="input"
+                class="input relation-note"
+                :value="r.note"
                 maxlength="300"
-                placeholder="关联备注（选填）"
-                @keydown.enter.prevent="addRelation"
+                placeholder="备注"
+                @change="saveRelationNote(r, $event)"
               />
               <button
                 type="button"
-                class="btn btn-ghost"
-                :disabled="!currentBrand || !relationBrand.trim() || relationBrand.trim() === currentBrand"
-                @click="addRelation"
+                class="icon-btn"
+                aria-label="删除关联"
+                @click="removeRelation(r)"
               >
-                添加关联
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13"/></svg>
               </button>
             </div>
-            <span class="field-hint">品牌关联对所有同品牌记录生效，可备注关系（如同一公司、换包装重卖）</span>
-          </template>
+          </div>
+          <div class="relation-add">
+            <input
+              v-model="relationBrand"
+              class="input"
+              list="relation-brand-options"
+              maxlength="60"
+              placeholder="关联品牌"
+              @keydown.enter.prevent="addRelation"
+            />
+            <datalist id="relation-brand-options">
+              <option v-for="o in relatedBrandOptions" :key="o.id" :value="o.name" />
+            </datalist>
+            <input
+              v-model="relationNote"
+              class="input"
+              maxlength="300"
+              placeholder="备注"
+              @keydown.enter.prevent="addRelation"
+            />
+            <button
+              type="button"
+              class="btn btn-ghost"
+              :disabled="!currentBrand || !relationBrand.trim() || relationBrand.trim() === currentBrand"
+              @click="addRelation"
+            >
+              添加关联
+            </button>
+          </div>
           <span v-if="relationError" class="field-error">{{ relationError }}</span>
         </div>
 
         <label class="field span-2">
-          <span class="field-label">名称（选填）</span>
-          <input v-model="title" class="input" maxlength="120" placeholder="具体商品 / 店铺名，留空默认为「所有」" />
-          <span class="field-hint">留空表示拉黑该品牌下的所有商品</span>
-        </label>
-
-        <label class="field span-2">
-          <span class="field-label">事件（为什么拉黑）</span>
-          <input
-            v-model="event"
-            class="input"
-            list="event-options"
-            maxlength="200"
-            placeholder="例如：喝完半小时拉肚子 / 吃出异物 / 售后不处理"
-          />
-          <datalist id="event-options">
-            <option v-for="e in events" :key="e.name" :value="e.name" />
-          </datalist>
-          <span class="field-hint">每次踩雷记一条事件，之后再逐条添加；输入时会提示以前写过的事件</span>
+          <span class="field-label">名称</span>
+          <input v-model="title" class="input" maxlength="120" />
         </label>
 
         <div class="field span-2">
-          <span class="field-label">拉黑原因（可多选 / 自定义）</span>
+          <span class="field-label">事件</span>
+          <div class="chip-row">
+            <button
+              v-for="e in eventChoices"
+              :key="e.name"
+              type="button"
+              class="chip"
+              :class="{ 'is-active': event === e.name }"
+              @click="pickEvent(e.name)"
+            >
+              {{ e.name }}
+            </button>
+            <button type="button" class="chip chip-add" aria-label="添加新事件" @click="startNewEvent">＋</button>
+          </div>
+          <div v-if="addingEvent" class="input-row" style="margin-top: 4px">
+            <input
+              ref="eventInput"
+              v-model="newEvent"
+              class="input"
+              maxlength="200"
+              placeholder="新事件"
+              @keydown.enter.prevent="confirmNewEvent"
+              @keydown.esc="addingEvent = false"
+            />
+            <button type="button" class="btn btn-ghost" @click="confirmNewEvent">确定</button>
+          </div>
+        </div>
+
+        <div class="field span-2">
+          <span class="field-label">拉黑原因</span>
           <div class="chip-row">
             <button
               v-for="o in options.reason"
@@ -357,7 +363,7 @@ async function submit() {
               v-model="reasonInput"
               class="input"
               maxlength="60"
-              placeholder="自定义原因，例如：喝完拉肚子"
+              placeholder="自定义原因"
               @keydown.enter.prevent="addCustomReason"
             />
             <button type="button" class="btn btn-ghost" @click="addCustomReason">添加</button>
@@ -404,24 +410,8 @@ async function submit() {
 
         <label class="field span-2">
           <span class="field-label">备注</span>
-          <textarea v-model="note" class="textarea" style="min-height: 64px" maxlength="1000" placeholder="退货情况、替代推荐等"></textarea>
+          <textarea v-model="note" class="textarea" style="min-height: 64px" maxlength="1000"></textarea>
         </label>
-
-        <div class="field span-2">
-          <span class="field-label">图片（选填，5MB 内）</span>
-          <div class="upload-box">
-            <div v-if="preview" class="cover-preview"><img :src="preview" alt="预览" /></div>
-            <div class="upload-actions">
-              <label class="btn btn-sm btn-ghost">
-                选择图片
-                <input type="file" accept="image/*" @change="onFileChange" />
-              </label>
-              <button v-if="preview" type="button" class="btn btn-sm btn-ghost" @click="clearImage">
-                移除图片
-              </button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div class="form-footer">

@@ -123,7 +123,7 @@ async function pickReason(name: string) {
           <span class="side-name">{{ item.name }}</span>
           <span class="side-count">{{ item.count }}</span>
         </button>
-        <p v-if="!options.brand.length" class="side-empty">还没有品牌，去「自定义字典」加一个。</p>
+        <p v-if="!options.brand.length" class="side-empty">还没有品牌</p>
       </nav>
 
       <template v-if="usedReasons.length">
@@ -149,7 +149,6 @@ async function pickReason(name: string) {
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
         记一条拉黑
       </RouterLink>
-      <p class="side-tip">品牌、拉黑原因都能在「自定义字典」里随时增删改名。</p>
     </div>
   </aside>
 </template>

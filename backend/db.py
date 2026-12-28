@@ -31,7 +31,6 @@ CREATE TABLE IF NOT EXISTS entries (
     unblocked_on  TEXT NOT NULL DEFAULT '',           -- 解封日期 YYYY-MM-DD
     unblock_note  TEXT NOT NULL DEFAULT '',           -- 解封原因
     note          TEXT NOT NULL DEFAULT '',           -- 备注
-    image         TEXT NOT NULL DEFAULT '',           -- 图片：/media/xxx.jpg
     created_at    TEXT NOT NULL DEFAULT '',
     updated_at    TEXT NOT NULL DEFAULT ''
 );
@@ -119,6 +118,13 @@ def _migrate_category_to_event(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE entries RENAME COLUMN category TO event")
     conn.execute("DELETE FROM options WHERE kind = 'category'")
 
+
+def _drop_image_column(conn: sqlite3.Connection) -> None:
+    """0.1.5 起记录不再带图片属性，老库直接删掉 image 列。"""
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
+    if "image" in cols:
+        conn.execute("ALTER TABLE entries DROP COLUMN image")
+
 # 首次启动写入的示例选项。品牌与事件留空，完全由用户自定义；
 # 拉黑原因给一组常见候选，可增删改。
 DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {
@@ -170,6 +176,7 @@ def init_db(db_path: str) -> None:
         conn.executescript(_POST_MIGRATION_SQL)
         _drop_legacy_entry_columns(conn)
         _migrate_category_to_event(conn)
+        _drop_image_column(conn)
 
         seeded = conn.execute("SELECT value FROM meta WHERE key='defaults_seeded'").fetchone()
         if not seeded:

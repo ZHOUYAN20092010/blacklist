@@ -55,7 +55,7 @@ async function importJson(event: Event) {
 
 async function clearAll() {
   const ok = await askConfirm(
-    '将删除全部拉黑记录与上传图片（自定义字典保留）。此操作不可撤销，建议先导出备份。',
+    '将删除全部拉黑记录，自定义字典保留。此操作不可撤销，建议先导出备份。',
     { title: '清空全部记录', danger: true, confirmText: '确认清空' },
   )
   if (!ok) return
@@ -96,7 +96,7 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>清空记录</h3>
-      <p class="muted">删除所有记录与图片，保留品牌 / 拉黑原因字典与品牌关联。</p>
+      <p class="muted">删除所有记录，保留品牌 / 拉黑原因字典与品牌关联。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-danger" @click="clearAll">清空全部记录</button>
       </div>
@@ -105,7 +105,7 @@ async function clearAll() {
     <section class="card setting-card">
       <h3>关于避雷本</h3>
       <p class="muted">
-        记录踩雷商品与品牌，自定义拉黑原因与等级，支持解封、重新拉黑、图片与统计。<br />
+        记录踩雷商品与品牌，自定义拉黑原因与等级，支持解封、重新拉黑与统计。<br />
         Home Assistant 加载项模式下数据位于 /data/blacklist.db；直连模式位于 backend/data/blacklist.db。
       </p>
     </section>

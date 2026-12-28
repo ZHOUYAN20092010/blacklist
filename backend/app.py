@@ -167,14 +167,6 @@ async def frame_middleware(request: web.Request, handler: Any) -> web.StreamResp
     return response
 
 
-def _setup_media(app: web.Application, media_dir: str) -> None:
-    """托管上传图片。必须挂在 SPA catch-all 之前。"""
-    root = Path(media_dir)
-    root.mkdir(parents=True, exist_ok=True)
-    app.router.add_static("/media", root, name="media", show_index=False)
-    log.info("serving media from %s", root)
-
-
 def _setup_static(app: web.Application, static_dir: str) -> None:
     """托管 Vite 构建产物；/api/* 找不到返回 404，不回 index.html。"""
     root = Path(static_dir)
@@ -229,7 +221,6 @@ def create_app(cfg: config.Config) -> web.Application:
     )
     app["cfg"] = cfg
     routes.register(app)
-    _setup_media(app, cfg.media_dir)
     _setup_static(app, cfg.static_dir)
     app.on_startup.append(_on_startup)
     return app

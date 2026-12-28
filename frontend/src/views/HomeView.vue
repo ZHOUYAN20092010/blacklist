@@ -56,7 +56,7 @@ async function toggleEntry(entry: Entry) {
     <section class="hero">
       <p class="page-kicker">BLACKLIST NOTEBOOK</p>
       <h1 class="hero-title">避雷本</h1>
-      <p class="hero-sub">踩过的坑记下来，品牌、原因都能自己定，下次别再买重样。</p>
+      <p class="hero-sub">踩过的坑记下来，下次别再买重样。</p>
     </section>
 
     <div class="stat-strip">
@@ -81,7 +81,7 @@ async function toggleEntry(entry: Entry) {
     <section class="card filters">
       <div class="search-box">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input v-model="q" class="input" type="search" placeholder="搜品牌、名称、事件、原因、备注…" />
+        <input v-model="q" class="input" type="search" placeholder="搜索" />
       </div>
 
       <div class="filter-row">
