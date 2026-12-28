@@ -57,11 +57,11 @@ async function toggleEntry(entry: Entry) {
 
     <div class="stat-strip">
       <div class="stat-pill">
-        <strong>{{ stats?.active ?? 0 }}</strong>
+        <strong>{{ stats ? stats.active : '—' }}</strong>
         <span>拉黑中</span>
       </div>
       <div class="stat-pill">
-        <strong>{{ stats?.unblocked ?? 0 }}</strong>
+        <strong>{{ stats ? stats.unblocked : '—' }}</strong>
         <span>已解封</span>
       </div>
       <div class="stat-pill">

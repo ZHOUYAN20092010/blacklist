@@ -30,10 +30,10 @@ const activeNav = computed(() => {
   return path
 })
 
-const statuses: { key: ActiveFilter; label: string; count: number }[] = [
-  { key: 'all', label: '全部', count: stats.value?.total ?? 0 },
-  { key: '1', label: '拉黑中', count: stats.value?.active ?? 0 },
-  { key: '0', label: '已解封', count: stats.value?.unblocked ?? 0 },
+const statuses: { key: ActiveFilter; label: string; count: number | string }[] = [
+  { key: 'all', label: '全部', count: stats.value?.total ?? '—' },
+  { key: '1', label: '拉黑中', count: stats.value?.active ?? '—' },
+  { key: '0', label: '已解封', count: stats.value?.unblocked ?? '—' },
 ]
 
 const usedReasons = computed(() =>
