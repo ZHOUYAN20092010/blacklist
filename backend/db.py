@@ -24,12 +24,8 @@ CREATE TABLE IF NOT EXISTS entries (
     brand         TEXT NOT NULL DEFAULT '',           -- 品牌（可自定义字典，也可直接输入）
     category      TEXT NOT NULL DEFAULT '',           -- 分类：食品 / 饮品 / 日用……
     reasons       TEXT NOT NULL DEFAULT '',           -- 拉黑原因，逗号分隔，支持多选与自定义
-    detail        TEXT NOT NULL DEFAULT '',           -- 具体踩雷经过
     level         INTEGER NOT NULL DEFAULT 2,         -- 1=谨慎不推荐 2=踩雷别买 3=永久拉黑
     rating        INTEGER NOT NULL DEFAULT 0,         -- 踩雷指数 0-5 星，0=未评
-    tags          TEXT NOT NULL DEFAULT '',           -- 自由标签，逗号分隔
-    channel       TEXT NOT NULL DEFAULT '',           -- 购买 / 接触渠道
-    price         TEXT NOT NULL DEFAULT '',           -- 价格文本，如 "29.9 元"
     blocked_on    TEXT NOT NULL DEFAULT '',           -- 拉黑日期 YYYY-MM-DD
     active        INTEGER NOT NULL DEFAULT 1,         -- 1=拉黑中 0=已解封
     unblocked_on  TEXT NOT NULL DEFAULT '',           -- 解封日期 YYYY-MM-DD
@@ -44,11 +40,11 @@ CREATE INDEX IF NOT EXISTS idx_entries_brand ON entries(brand);
 CREATE INDEX IF NOT EXISTS idx_entries_active ON entries(active);
 CREATE INDEX IF NOT EXISTS idx_entries_blocked ON entries(blocked_on);
 
--- 自定义字典：品牌 / 拉黑原因 / 分类 / 渠道
+-- 自定义字典：品牌 / 拉黑原因 / 分类
 -- (kind, name) 唯一，改名时联动 entries，删除时检查引用数量。
 CREATE TABLE IF NOT EXISTS options (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind       TEXT NOT NULL,                       -- brand | reason | category | channel
+    kind       TEXT NOT NULL,                       -- brand | reason | category
     name       TEXT NOT NULL,
     note       TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT '',
@@ -69,8 +65,40 @@ _POST_MIGRATION_SQL = """
 CREATE INDEX IF NOT EXISTS idx_entries_future ON entries(level);
 """
 
+# 0.1.2 精简字段：这些旧列不再使用。升级时先把非空内容并入备注，再删列，避免丢失已填数据。
+_LEGACY_ENTRY_FIELDS = {
+    "detail": "经过",
+    "tags": "标签",
+    "channel": "渠道",
+    "price": "价格",
+}
+
+
+def _drop_legacy_entry_columns(conn: sqlite3.Connection) -> None:
+    existing = {row["name"] for row in conn.execute("PRAGMA table_info(entries)")}
+    legacy = [col for col in _LEGACY_ENTRY_FIELDS if col in existing]
+    if not legacy:
+        return
+    rows = conn.execute(
+        "SELECT id, note, " + ", ".join(legacy) + " FROM entries"
+    ).fetchall()
+    for row in rows:
+        merged = str(row["note"] or "")
+        for col in legacy:
+            if len(merged) >= 1000:
+                break
+            val = str(row[col] or "").strip().replace("\r\n", "\n")
+            if val:
+                addition = f"{_LEGACY_ENTRY_FIELDS[col]}：{val}"
+                merged = (merged + ("\n" if merged else "") + addition)[:1000]
+        if merged != (row["note"] or ""):
+            conn.execute("UPDATE entries SET note = ? WHERE id = ?", (merged, row["id"]))
+    for col in legacy:
+        conn.execute(f"ALTER TABLE entries DROP COLUMN {col}")
+    conn.execute("DELETE FROM options WHERE kind = 'channel'")
+
 # 首次启动写入的示例选项。品牌留空，完全由用户自定义；
-# 原因 / 分类 / 渠道给一组常见候选，可增删改。
+# 原因 / 分类给一组常见候选，可增删改。
 DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {
     "reason": (
         "味道踩雷",
@@ -86,7 +114,6 @@ DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {
         "其他",
     ),
     "category": ("食品", "饮品", "日用", "餐饮", "服务", "其他"),
-    "channel": ("超市", "便利店", "电商", "外卖", "线下门店", "其他"),
 }
 
 
@@ -120,6 +147,7 @@ def init_db(db_path: str) -> None:
             if column not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
         conn.executescript(_POST_MIGRATION_SQL)
+        _drop_legacy_entry_columns(conn)
 
         seeded = conn.execute("SELECT value FROM meta WHERE key='defaults_seeded'").fetchone()
         if not seeded:

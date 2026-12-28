@@ -20,10 +20,6 @@ _TEXT_FIELDS: dict[str, int] = {
     "brand": 60,
     "category": 60,
     "reasons": 300,
-    "detail": 2000,
-    "tags": 300,
-    "channel": 60,
-    "price": 60,
     "blocked_on": 10,
     "unblocked_on": 10,
     "unblock_note": 500,
@@ -94,9 +90,8 @@ def _clean_entry_payload(payload: Any, *, creating: bool) -> dict[str, Any]:
     for field, limit in _TEXT_FIELDS.items():
         if field not in payload:
             continue
-        if field in ("reasons", "tags"):
-            label = "拉黑原因" if field == "reasons" else "标签"
-            data[field] = _clean_names(payload[field], label)
+        if field == "reasons":
+            data[field] = _clean_names(payload[field], "拉黑原因")
         elif field in ("blocked_on", "unblocked_on"):
             data[field] = _clean_date(payload[field], field)
         else:
@@ -125,8 +120,10 @@ def _clean_entry_payload(payload: Any, *, creating: bool) -> dict[str, Any]:
         data[field] = num
 
     if creating:
-        if not data.get("title") and not data.get("brand"):
-            raise ApiError(400, "请填写名称或品牌")
+        if not data.get("brand"):
+            raise ApiError(400, "请填写品牌")
+        if not data.get("title"):
+            data["title"] = "所有"
         data.setdefault("level", 2)
         data.setdefault("rating", 0)
         data.setdefault("active", 1)
@@ -134,6 +131,10 @@ def _clean_entry_payload(payload: Any, *, creating: bool) -> dict[str, Any]:
         data.setdefault("created_at", _now())
         data["updated_at"] = _now()
     else:
+        if "brand" in data and not data["brand"]:
+            raise ApiError(400, "品牌不能为空")
+        if "title" in data and not data["title"]:
+            data["title"] = "所有"
         data["updated_at"] = _now()
     return data
 
@@ -147,13 +148,12 @@ def list_entries(
     reason: str = "",
     active: str = "",
     level: int | None = None,
-    tag: str = "",
     sort: str = "",
 ) -> list[dict[str, Any]]:
     with db.connect(cfg.db_path) as conn:
         return repo.list_entries(
             conn, q=q, brand=brand, category=category, reason=reason,
-            active=active, level=level, tag=tag, sort=sort,
+            active=active, level=level, sort=sort,
         )
 
 
@@ -225,7 +225,7 @@ def list_options(cfg: Config) -> dict[str, list[dict[str, Any]]]:
 
 def _check_kind(kind: str) -> None:
     if kind not in repo.OPTION_KINDS:
-        raise ApiError(400, "字典类型必须是 brand / reason / category / channel")
+        raise ApiError(400, "字典类型必须是 brand / reason / category")
 
 
 def _clean_option_name(name: Any) -> str:

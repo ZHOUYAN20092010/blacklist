@@ -1,7 +1,7 @@
 name: 避雷本 · 拉黑记录
-version: "0.1.1"
+version: "0.1.2"
 slug: blacklist_notes
-description: 记录拉黑商品与品牌，自定义拉黑原因、等级与分类（Vue 3 + aiohttp + SQLite），可在侧栏直接打开
+description: 按品牌记录拉黑商品与原因，自定义等级与分类（Vue 3 + aiohttp + SQLite），可在侧栏直接打开
 arch:
   - aarch64
   - amd64

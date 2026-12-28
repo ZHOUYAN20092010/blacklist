@@ -39,6 +39,9 @@ async def main() -> None:
             options = await res.json()
             assert "味道踩雷" in [o["name"] for o in options["reason"]]
             assert options["brand"] == []
+            assert set(options.keys()) == {"brand", "reason", "category"}
+            res = await client.post("/api/options/channel", json={"name": "电商"})
+            assert res.status == 400
 
             # 2. 自定义品牌 + 原因
             res = await client.post("/api/options/brand", json={"name": "某奶制品"})
@@ -48,31 +51,37 @@ async def main() -> None:
             assert res.status == 201
             reason_id = (await res.json())["id"]
 
-            # 3. 新建记录
+            # 3. 新建记录（品牌必填；名称留空默认为「所有」；已删字段提交时忽略）
+            res = await client.post("/api/entries", json={"title": "草莓酸奶"})
+            assert res.status == 400
             res = await client.post(
                 "/api/entries",
                 json={
-                    "title": "草莓酸奶",
                     "brand": "某奶制品",
                     "category": "饮品",
                     "reasons": ["喝完拉肚子", "价格虚高"],
-                    "detail": "喝完半小时就不舒服",
+                    "detail": "已删字段",
+                    "tags": "已删字段",
+                    "channel": "已删字段",
+                    "price": "已删字段",
                     "level": 3,
                     "rating": 5,
                     "blocked_on": "2026-12-20",
-                    "tags": "乳制品, 踩雷",
                 },
             )
             assert res.status == 201, await res.text()
             entry = await res.json()
             eid = entry["id"]
+            assert entry["title"] == "所有"
             assert entry["active"] is True
             assert set(entry["reasons"].split(",")) == {"喝完拉肚子", "价格虚高"}
+            for removed in ("detail", "tags", "channel", "price"):
+                assert removed not in entry
 
             # 4. 筛选：精确匹配原因，不会子串误伤
             res = await client.get("/api/entries?reason=" + "喝完拉肚子")
             assert len(await res.json()) == 1
-            res = await client.get("/api/entries?q=酸奶&brand=某奶制品&level=3")
+            res = await client.get("/api/entries?q=所有&brand=某奶制品&level=3")
             assert len(await res.json()) == 1
             res = await client.get("/api/entries?reason=拉肚子")
             assert len(await res.json()) == 0
@@ -153,6 +162,45 @@ async def main() -> None:
             # 11. 清空
             res = await client.post("/api/clear")
             assert (await res.json())["deleted"] == 0
+
+    # 12. 老库升级：旧字段内容并入备注后删列，渠道字典清理
+    import sqlite3
+
+    import db
+
+    with tempfile.TemporaryDirectory() as tmp2:
+        legacy_db = Path(tmp2) / "legacy.db"
+        conn = sqlite3.connect(str(legacy_db))
+        conn.executescript(
+            """
+            CREATE TABLE entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT DEFAULT '', brand TEXT DEFAULT '',
+                category TEXT DEFAULT '', reasons TEXT DEFAULT '', detail TEXT DEFAULT '',
+                level INTEGER DEFAULT 2, rating INTEGER DEFAULT 0, tags TEXT DEFAULT '',
+                channel TEXT DEFAULT '', price TEXT DEFAULT '', blocked_on TEXT DEFAULT '',
+                active INTEGER DEFAULT 1, unblocked_on TEXT DEFAULT '', unblock_note TEXT DEFAULT '',
+                note TEXT DEFAULT '', image TEXT DEFAULT '', created_at TEXT DEFAULT '', updated_at TEXT DEFAULT ''
+            );
+            CREATE TABLE options (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, name TEXT NOT NULL,
+                note TEXT DEFAULT '', created_at TEXT DEFAULT '', UNIQUE(kind, name));
+            CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT DEFAULT '');
+            INSERT INTO entries(title, brand, detail, tags, channel, price, note)
+                VALUES ('草莓酸奶', '某奶制品', '喝完不舒服', '乳制品', '电商', '29.9 元', '已退货');
+            INSERT INTO options(kind, name) VALUES ('channel', '电商');
+            """
+        )
+        conn.commit()
+        conn.close()
+        db.init_db(str(legacy_db))
+        conn = sqlite3.connect(str(legacy_db))
+        conn.row_factory = sqlite3.Row
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(entries)")}
+        assert not (cols & {"detail", "tags", "channel", "price"})
+        row = conn.execute("SELECT note FROM entries").fetchone()
+        assert "经过：喝完不舒服" in row["note"] and "标签：乳制品" in row["note"]
+        assert "渠道：电商" in row["note"] and "价格：29.9 元" in row["note"]
+        assert conn.execute("SELECT COUNT(*) FROM options WHERE kind='channel'").fetchone()[0] == 0
+        conn.close()
 
     print("ALL API TESTS PASSED")
 

@@ -3,7 +3,7 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
 
 路由总表（文件底部 register）：
   GET    /health                         存活检查
-  GET    /api/entries                    列表（?q=&brand=&category=&reason=&active=&level=&tag=&sort=）
+  GET    /api/entries                    列表（?q=&brand=&category=&reason=&active=&level=&sort=）
   POST   /api/entries                    新建，201
   GET    /api/entries/{id}               详情
   PUT/PATCH /api/entries/{id}            部分更新
@@ -12,7 +12,7 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
   DELETE /api/entries/{id}/cover         删除图片，204
   POST   /api/entries/{id}/unblock       解封 {note}
   POST   /api/entries/{id}/reblock       重新拉黑
-  GET    /api/options                    自定义字典（品牌 / 原因 / 分类 / 渠道，带引用数）
+  GET    /api/options                    自定义字典（品牌 / 原因 / 分类，带引用数）
   POST   /api/options/{kind}             新增字典项，201
   PUT/PATCH /api/options/{kind}/{id}     重命名 / 改备注（联动已有记录）
   DELETE /api/options/{kind}/{id}        删除（有引用时 409）
@@ -90,7 +90,6 @@ async def entry_collection(request: web.Request) -> web.StreamResponse:
             reason=params.get("reason", ""),
             active=params.get("active", ""),
             level=_query_int(params.get("level", ""), "等级"),
-            tag=params.get("tag", ""),
             sort=params.get("sort", ""),
         )
     )

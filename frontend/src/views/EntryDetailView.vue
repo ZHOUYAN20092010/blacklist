@@ -20,7 +20,6 @@ const busy = ref(false)
 
 const level = computed(() => levelInfo(entry.value?.level ?? 2))
 const reasons = computed(() => splitNames(entry.value?.reasons))
-const tags = computed(() => splitNames(entry.value?.tags))
 const photo = computed(() => assetUrl(entry.value?.image))
 
 async function load() {
@@ -105,16 +104,8 @@ async function remove() {
 
       <div class="card detail-grid">
         <div class="detail-cell"><small>拉黑日期</small><strong>{{ entry.blocked_on || '未填' }}</strong></div>
-        <div class="detail-cell"><small>渠道</small><strong>{{ entry.channel || '未填' }}</strong></div>
-        <div class="detail-cell"><small>价格</small><strong>{{ entry.price || '未填' }}</strong></div>
-        <div class="detail-cell"><small>标签</small><strong>{{ tags.length ? tags.map((t) => '#' + t).join(' ') : '未填' }}</strong></div>
         <div v-if="!entry.active" class="detail-cell"><small>解封日期</small><strong>{{ entry.unblocked_on || '未填' }}</strong></div>
         <div v-if="!entry.active && entry.unblock_note" class="detail-cell"><small>解封说明</small><strong>{{ entry.unblock_note }}</strong></div>
-      </div>
-
-      <div v-if="entry.detail" class="card detail-block">
-        <h3>具体踩雷经过</h3>
-        <p>{{ entry.detail }}</p>
       </div>
 
       <div v-if="entry.note" class="card detail-block">

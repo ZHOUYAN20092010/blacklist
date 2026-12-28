@@ -20,13 +20,9 @@ const entryId = computed(() => (isEdit.value ? Number(route.params.id) : 0))
 const title = ref('')
 const brand = ref('')
 const category = ref('')
-const channel = ref('')
-const price = ref('')
 const blockedOn = ref(new Date().toISOString().slice(0, 10))
 const level = ref(2)
 const rating = ref(0)
-const tags = ref('')
-const detail = ref('')
 const note = ref('')
 const selectedReasons = ref<string[]>([])
 const reasonInput = ref('')
@@ -43,16 +39,12 @@ onMounted(async () => {
   if (!isEdit.value) return
   try {
     const item = await api.get<Entry>(`/api/entries/${entryId.value}`)
-    title.value = item.title
+    title.value = item.title === '所有' ? '' : item.title
     brand.value = item.brand
     category.value = item.category
-    channel.value = item.channel
-    price.value = item.price
     blockedOn.value = item.blocked_on
     level.value = item.level || 2
     rating.value = item.rating || 0
-    tags.value = item.tags
-    detail.value = item.detail
     note.value = item.note
     selectedReasons.value = splitNames(item.reasons)
     image.value = item.image
@@ -93,7 +85,7 @@ async function clearImage() {
   }
 }
 
-/** 新填的品牌 / 原因 / 分类 / 渠道自动进字典，下次下拉就能直接选 */
+/** 新填的品牌 / 原因 / 分类自动进字典，下次下拉就能直接选 */
 async function ensureOption(kind: OptionKind, name: string) {
   if (!name) return
   if (options.value[kind].some((o) => o.name === name)) return
@@ -105,8 +97,8 @@ async function ensureOption(kind: OptionKind, name: string) {
 }
 
 async function submit() {
-  if (!title.value.trim() && !brand.value.trim()) {
-    error.value = '请至少填写名称或品牌'
+  if (!brand.value.trim()) {
+    error.value = '请填写品牌'
     return
   }
   if (reasonInput.value.trim()) addCustomReason()
@@ -114,16 +106,12 @@ async function submit() {
   error.value = ''
   try {
     const payload: EntryInput = {
-      title: title.value.trim(),
+      title: title.value.trim() || '所有',
       brand: brand.value.trim(),
       category: category.value.trim(),
-      channel: channel.value.trim(),
-      price: price.value.trim(),
       blocked_on: blockedOn.value,
       level: level.value,
       rating: rating.value,
-      tags: tags.value.trim(),
-      detail: detail.value.trim(),
       note: note.value.trim(),
       reasons: selectedReasons.value,
     }
@@ -139,7 +127,6 @@ async function submit() {
     await Promise.all([
       ensureOption('brand', brand.value.trim()),
       ensureOption('category', category.value.trim()),
-      ensureOption('channel', channel.value.trim()),
       ...selectedReasons.value.map((r) => ensureOption('reason', r)),
     ])
     if (pendingFile.value) {
@@ -169,13 +156,8 @@ async function submit() {
 
     <form class="card form-section" @submit.prevent="submit">
       <div class="form-grid">
-        <label class="field span-2">
-          <span class="field-label">名称 *</span>
-          <input v-model="title" class="input" maxlength="120" placeholder="商品名 / 店铺名，例如：草莓酸奶" />
-        </label>
-
         <div class="field span-2">
-          <span class="field-label">品牌（可自定义）</span>
+          <span class="field-label">品牌 *（可自定义）</span>
           <input
             v-model="brand"
             class="input"
@@ -200,6 +182,12 @@ async function submit() {
           </div>
           <span class="field-hint">输入新品牌保存后会自动加入品牌字典</span>
         </div>
+
+        <label class="field span-2">
+          <span class="field-label">名称（选填）</span>
+          <input v-model="title" class="input" maxlength="120" placeholder="具体商品 / 店铺名，留空默认为「所有」" />
+          <span class="field-hint">留空表示拉黑该品牌下的所有商品</span>
+        </label>
 
         <div class="field span-2">
           <span class="field-label">拉黑原因（可多选 / 自定义）</span>
@@ -245,14 +233,6 @@ async function submit() {
           </datalist>
         </label>
 
-        <label class="field">
-          <span class="field-label">渠道</span>
-          <input v-model="channel" class="input" list="channel-options" maxlength="60" placeholder="如：电商" />
-          <datalist id="channel-options">
-            <option v-for="o in options.channel" :key="o.id" :value="o.name" />
-          </datalist>
-        </label>
-
         <div class="field span-2">
           <span class="field-label">拉黑等级</span>
           <div class="chip-row">
@@ -289,21 +269,6 @@ async function submit() {
         <label class="field">
           <span class="field-label">拉黑日期</span>
           <input v-model="blockedOn" class="input" type="date" />
-        </label>
-
-        <label class="field">
-          <span class="field-label">价格（选填）</span>
-          <input v-model="price" class="input" maxlength="60" placeholder="如：29.9 元" />
-        </label>
-
-        <label class="field">
-          <span class="field-label">标签（逗号分隔）</span>
-          <input v-model="tags" class="input" maxlength="300" placeholder="乳制品, 复购踩雷" />
-        </label>
-
-        <label class="field span-2">
-          <span class="field-label">具体踩雷经过</span>
-          <textarea v-model="detail" class="textarea" maxlength="2000" placeholder="发生了什么？配料、口感、售后……写清楚方便以后避坑"></textarea>
         </label>
 
         <label class="field span-2">

@@ -291,7 +291,6 @@ h1, h2, h3, p { margin-top: 0; }
   background: var(--fill-strong); color: var(--accent-deep);
   font-size: 0.75rem; font-weight: 650;
 }
-.tag-mini { color: var(--muted); font-size: 0.75rem; }
 .seg {
   display: inline-flex; padding: 3px; border-radius: 12px; background: var(--fill);
 }
@@ -372,10 +371,6 @@ h1, h2, h3, p { margin-top: 0; }
 .entry-text { flex: 1; min-width: 0; }
 .entry-title { display: block; margin-bottom: 7px; font-size: 1.15rem; font-weight: 750; letter-spacing: -0.02em; }
 .reason-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
-.entry-detail {
-  margin: 0; color: var(--text-2); font-size: 0.875rem;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-}
 .entry-photo {
   flex: none; width: 78px; height: 78px; padding: 4px;
   border-radius: 14px; background: var(--photo-frame);
@@ -386,7 +381,6 @@ h1, h2, h3, p { margin-top: 0; }
 .rating-star { color: var(--separator); font-size: 0.9rem; line-height: 1; }
 .rating-star.is-on { color: var(--accent); }
 .rating-label { margin-left: 6px; color: var(--muted); font-size: 0.7rem; }
-.tag-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .entry-meta { display: flex; flex-wrap: wrap; gap: 10px; color: var(--muted); font-size: 0.75rem; }
 .entry-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--separator); }
 

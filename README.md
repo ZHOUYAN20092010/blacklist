@@ -5,8 +5,8 @@
 
 ## 功能
 
-- **拉黑记录**：名称、品牌、分类、拉黑原因（多选）、具体经过、拉黑等级（谨慎 / 踩雷 / 封杀）、踩雷指数（1–5 星）、渠道、价格、标签、日期、图片、备注。
-- **自定义字典**：品牌 / 拉黑原因 / 分类 / 渠道随时增删改；改名自动联动已有记录；删除时检查引用数量，仍被使用会提示先改记录。新建记录时输入的新品牌、新原因会自动加入字典。
+- **拉黑记录**：品牌（必填，排在最上方）、名称（选填，留空默认为「所有」，表示拉黑该品牌全部商品）、分类、拉黑原因（多选）、拉黑等级（谨慎 / 踩雷 / 封杀）、踩雷指数（1–5 星）、日期、图片、备注。
+- **自定义字典**：品牌 / 拉黑原因 / 分类随时增删改；改名自动联动已有记录；删除时检查引用数量，仍被使用会提示先改记录。新建记录时输入的新品牌、新原因会自动加入字典。
 - **筛选与状态**：关键词搜索、按品牌 / 原因 / 分类 / 等级 / 状态筛选、多种排序；支持「解封」与「重新拉黑」，历史记录保留。
 - **统计**：总数、拉黑中 / 已解封、等级分布、高频原因、高频品牌、近 6 个月新增。
 - **数据备份**：一键导出全部记录与字典为 JSON，导入时默认跳过同名同日期记录（不覆盖），可切换 `import_overwrite: true` 覆盖。
@@ -87,13 +87,13 @@ HA 加载项模式下数据位于 `/data/blacklist.db`，图片位于 `/data/med
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | GET | `/health` | 存活检查 |
-| GET / POST | `/api/entries` | 列表（支持 `q/brand/category/reason/active/level/tag/sort`）/ 新建 |
+| GET / POST | `/api/entries` | 列表（支持 `q/brand/category/reason/active/level/sort`）/ 新建 |
 | GET / PUT / PATCH / DELETE | `/api/entries/{id}` | 详情 / 更新 / 删除 |
 | POST / DELETE | `/api/entries/{id}/cover` | 上传 / 删除图片（`multipart`，字段名 `file`，≤5MB） |
 | POST | `/api/entries/{id}/unblock` | 解封 `{note}` |
 | POST | `/api/entries/{id}/reblock` | 重新拉黑 |
 | GET | `/api/options` | 自定义字典（含引用计数） |
-| POST | `/api/options/{kind}` | 新增字典项（`brand/reason/category/channel`） |
+| POST | `/api/options/{kind}` | 新增字典项（`brand/reason/category`） |
 | PUT / PATCH / DELETE | `/api/options/{kind}/{id}` | 改名（联动记录）/ 删除（有引用返回 409） |
 | GET | `/api/stats` | 统计 |
 | GET / POST | `/api/export` / `/api/import` | 导出 / 导入 JSON |

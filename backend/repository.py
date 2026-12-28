@@ -12,12 +12,8 @@ ENTRY_COLUMNS = (
     "brand",
     "category",
     "reasons",
-    "detail",
     "level",
     "rating",
-    "tags",
-    "channel",
-    "price",
     "blocked_on",
     "active",
     "unblocked_on",
@@ -26,14 +22,13 @@ ENTRY_COLUMNS = (
     "image",
 )
 
-OPTION_KINDS = ("brand", "reason", "category", "channel")
+OPTION_KINDS = ("brand", "reason", "category")
 
 # 字典类型 → entries 里对应的列（reason 是逗号分隔的多选列）
 OPTION_COLUMN = {
     "brand": "brand",
     "reason": "reasons",
     "category": "category",
-    "channel": "channel",
 }
 
 
@@ -74,7 +69,6 @@ def list_entries(
     reason: str = "",
     active: str = "",
     level: int | None = None,
-    tag: str = "",
     sort: str = "",
 ) -> list[dict[str, Any]]:
     clauses: list[str] = []
@@ -83,10 +77,9 @@ def list_entries(
     if q.strip():
         like = f"%{q.strip()}%"
         clauses.append(
-            "(title LIKE ? OR brand LIKE ? OR category LIKE ? OR reasons LIKE ? "
-            "OR detail LIKE ? OR tags LIKE ? OR note LIKE ? OR channel LIKE ?)"
+            "(title LIKE ? OR brand LIKE ? OR category LIKE ? OR reasons LIKE ? OR note LIKE ?)"
         )
-        params.extend([like] * 8)
+        params.extend([like] * 5)
     if brand.strip():
         clauses.append("brand = ?")
         params.append(brand.strip())
@@ -96,9 +89,6 @@ def list_entries(
     if reason.strip():
         clauses.append("(',' || reasons || ',') LIKE ('%,' || ? || ',%')")
         params.append(reason.strip())
-    if tag.strip():
-        clauses.append("(',' || tags || ',') LIKE ('%,' || ? || ',%')")
-        params.append(tag.strip())
     if active in ("1", "true", "yes"):
         clauses.append("active = 1")
     elif active in ("0", "false", "no"):

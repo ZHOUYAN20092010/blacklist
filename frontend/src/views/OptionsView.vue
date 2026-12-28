@@ -95,7 +95,7 @@ async function remove(item: OptionItem) {
     <section class="hero">
       <p class="page-kicker">CUSTOM DICTIONARY</p>
       <h1 class="hero-title">自定义字典</h1>
-      <p class="hero-sub">品牌、拉黑原因、分类、渠道都由你定；改名会联动已有记录，删除前会检查引用。</p>
+      <p class="hero-sub">品牌、拉黑原因、分类都由你定；改名会联动已有记录，删除前会检查引用。</p>
     </section>
 
     <div class="filter-scroll">

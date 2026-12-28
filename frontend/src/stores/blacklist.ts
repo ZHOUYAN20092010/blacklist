@@ -18,7 +18,7 @@ function buildQuery(params: Record<string, string | number | null | undefined>):
 
 export const useBlacklistStore = defineStore('blacklist', () => {
   const entries = ref<Entry[]>([])
-  const options = ref<OptionsMap>({ brand: [], reason: [], category: [], channel: [] })
+  const options = ref<OptionsMap>({ brand: [], reason: [], category: [] })
   const stats = ref<Stats | null>(null)
   const loading = ref(false)
   const error = ref('')

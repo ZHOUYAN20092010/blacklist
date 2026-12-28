@@ -11,7 +11,6 @@ const emit = defineEmits<{ toggle: [entry: Entry] }>()
 
 const level = computed(() => levelInfo(props.entry.level))
 const reasons = computed(() => splitNames(props.entry.reasons))
-const tags = computed(() => splitNames(props.entry.tags))
 const photo = computed(() => assetUrl(props.entry.image))
 </script>
 
@@ -36,8 +35,6 @@ const photo = computed(() => assetUrl(props.entry.image))
           <span v-for="r in reasons" :key="r" class="reason-tag">{{ r }}</span>
         </div>
 
-        <p v-if="entry.detail" class="entry-detail">{{ entry.detail }}</p>
-
         <div v-if="entry.rating > 0" class="rating-row" :aria-label="`踩雷指数 ${entry.rating} 星`">
           <span class="rating-star" :class="{ 'is-on': i <= entry.rating }" v-for="i in 5" :key="i">★</span>
           <span class="rating-label">踩雷指数</span>
@@ -49,14 +46,8 @@ const photo = computed(() => assetUrl(props.entry.image))
       </RouterLink>
     </div>
 
-    <div v-if="tags.length" class="tag-list">
-      <span v-for="t in tags" :key="t" class="tag-mini">#{{ t }}</span>
-    </div>
-
     <div class="entry-meta">
       <span v-if="entry.blocked_on">{{ entry.blocked_on }} 拉黑</span>
-      <span v-if="entry.channel">{{ entry.channel }}</span>
-      <span v-if="entry.price">{{ entry.price }}</span>
       <span v-if="!entry.active && entry.unblocked_on">{{ entry.unblocked_on }} 解封</span>
     </div>
 

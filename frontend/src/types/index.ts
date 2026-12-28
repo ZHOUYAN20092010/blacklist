@@ -1,4 +1,4 @@
-export type OptionKind = 'brand' | 'reason' | 'category' | 'channel'
+export type OptionKind = 'brand' | 'reason' | 'category'
 
 export interface OptionItem {
   id: number
@@ -17,12 +17,8 @@ export interface Entry {
   brand: string
   category: string
   reasons: string
-  detail: string
   level: number // 1 谨慎不推荐 / 2 踩雷别买 / 3 永久拉黑
   rating: number // 0-5 踩雷星级
-  tags: string
-  channel: string
-  price: string
   blocked_on: string
   active: boolean
   unblocked_on: string
@@ -34,11 +30,10 @@ export interface Entry {
 }
 
 export type EntryInput = Partial<
-  Omit<Entry, 'id' | 'active' | 'created_at' | 'updated_at' | 'reasons' | 'tags'>
+  Omit<Entry, 'id' | 'active' | 'created_at' | 'updated_at' | 'reasons'>
 > & {
   active?: boolean
   reasons?: string | string[]
-  tags?: string | string[]
 }
 
 export interface Stats {
