@@ -44,17 +44,66 @@ function pickEvent(name: string) {
   event.value = event.value === name ? '' : name
 }
 
+// 每次点 ＋ 打开「新事件」输入框都必须是空白的：
+// 浏览器 / 输入法会在输入框出现或聚焦的瞬间把上次输入的文本自动填进来，
+// 导致直接点确定又加了一遍上次的事件。这里用序列号 + 输入标记做兜底清理。
+let eventTyping = false
+let eventOpenSeq = 0
+
+function markEventTyping() {
+  eventTyping = true
+}
+
 function startNewEvent() {
   addingEvent.value = true
   newEvent.value = ''
-  void nextTick(() => eventInput.value?.focus())
+  eventTyping = false
+  const seq = ++eventOpenSeq
+  void nextTick(() => {
+    const el = eventInput.value
+    if (!el) return
+    el.value = ''
+    el.focus()
+    const wipe = () => {
+      if (seq !== eventOpenSeq || eventTyping || !eventInput.value) return
+      if (el.value) {
+        el.value = ''
+        newEvent.value = ''
+      }
+    }
+    requestAnimationFrame(wipe)
+    window.setTimeout(wipe, 80)
+    window.setTimeout(wipe, 260)
+  })
+}
+
+function closeNewEvent() {
+  eventOpenSeq++
+  addingEvent.value = false
+  newEvent.value = ''
 }
 
 function confirmNewEvent() {
   const name = newEvent.value.trim()
   if (name) event.value = name
-  addingEvent.value = false
-  newEvent.value = ''
+  closeNewEvent()
+}
+
+/** 保存成功后把表单恢复到初始状态，保证下一条从空白开始 */
+function resetForm() {
+  title.value = ''
+  brand.value = ''
+  event.value = ''
+  closeNewEvent()
+  blockedOn.value = new Date().toISOString().slice(0, 10)
+  level.value = 2
+  rating.value = 0
+  note.value = ''
+  selectedReasons.value = []
+  reasonInput.value = ''
+  relationBrand.value = ''
+  relationNote.value = ''
+  relationError.value = ''
 }
 
 // 品牌关联（可选属性）
@@ -198,6 +247,8 @@ async function submit() {
       ensureOption('brand', brand.value.trim()),
       ...selectedReasons.value.map((r) => ensureOption('reason', r)),
     ])
+    // 新建成功后清空表单，避免下一条还带着这次填的事件等内容
+    if (!isEdit.value) resetForm()
     await router.push(`/entry/${id}`)
   } catch (err) {
     error.value = err instanceof Error ? err.message : '保存失败'
@@ -220,7 +271,7 @@ async function submit() {
     <h1 class="form-title">{{ isEdit ? '编辑拉黑记录' : '记一条拉黑' }}</h1>
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>
 
-    <form class="card form-section" @submit.prevent="submit">
+    <form class="card form-section" autocomplete="off" @submit.prevent="submit">
       <div class="form-grid">
         <div class="field span-2">
           <span class="field-label">品牌 *</span>
@@ -327,8 +378,15 @@ async function submit() {
               class="input"
               maxlength="200"
               placeholder="新事件"
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              @keydown="markEventTyping"
+              @compositionstart="markEventTyping"
+              @paste="markEventTyping"
               @keydown.enter.prevent="confirmNewEvent"
-              @keydown.esc="addingEvent = false"
+              @keydown.esc="closeNewEvent"
             />
             <button type="button" class="btn btn-ghost" @click="confirmNewEvent">确定</button>
           </div>

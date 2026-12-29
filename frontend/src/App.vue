@@ -57,7 +57,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
       </header>
 
       <main class="app-main" :class="{ 'with-tab': showTab, 'no-chrome': !showChrome }">
-        <RouterView />
+        <!-- 按路径加 key：新建 / 编辑共用 EntryEditView，避免路由切换时复用实例导致上次的表单内容残留 -->
+        <RouterView v-slot="{ Component, route: current }">
+          <component :is="Component" :key="current.path" />
+        </RouterView>
       </main>
     </div>
 
