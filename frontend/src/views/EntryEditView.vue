@@ -293,7 +293,6 @@ async function submit() {
               <option v-for="o in options.brand" :key="o.id" :value="o.name">{{ o.name }}</option>
             </select>
           </div>
-          <span class="muted" style="font-size: 13px">可直接输入新品牌，或从下拉里选已有品牌；品牌名称唯一，重复会自动归到已有品牌</span>
         </div>
 
         <div v-if="currentBrand" class="field span-2">
@@ -369,9 +368,6 @@ async function submit() {
             </button>
             <button type="button" class="chip chip-add" aria-label="添加新事件" @click="startNewEvent">＋</button>
           </div>
-          <span v-if="!eventChoices.length && !addingEvent" class="muted" style="font-size: 13px">
-            点 ＋ 添加本条记录的事件
-          </span>
           <div v-if="addingEvent" class="input-row" style="margin-top: 4px">
             <input
               :key="eventOpenKey"
@@ -410,9 +406,6 @@ async function submit() {
             </button>
             <button type="button" class="chip chip-add" aria-label="添加新原因" @click="startNewReason">＋</button>
           </div>
-          <span v-if="!reasonChoices.length && !addingReason" class="muted" style="font-size: 13px">
-            点 ＋ 添加本条记录的拉黑原因，可多选
-          </span>
           <div v-if="addingReason" class="input-row" style="margin-top: 4px">
             <input
               :key="reasonOpenKey"

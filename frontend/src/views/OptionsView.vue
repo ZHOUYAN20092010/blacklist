@@ -164,7 +164,7 @@ async function removeRelation(item: BrandRelation) {
     <section class="hero">
       <p class="page-kicker">BRAND DICTIONARY</p>
       <h1 class="hero-title">品牌字典</h1>
-      <p class="hero-sub">品牌在这里统一管理，名称唯一、不可重复；拉黑原因不做字典，新建 / 编辑记录时随手添加。</p>
+      <p class="hero-sub">品牌统一管理，名称唯一不可重复。</p>
     </section>
 
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>
