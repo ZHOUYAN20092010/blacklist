@@ -4,7 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import { api } from '@/api/client'
-import { LEVELS, relationOther, relationsFor, splitNames } from '@/data/options'
+import { LEVELS, brandKey, relationOther, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { BrandRelation, Entry, EntryInput } from '@/types'
 import { useChipInput } from '@/utils/chipInput'
@@ -28,6 +28,16 @@ const note = ref('')
 const selectedReasons = ref<string[]>([])
 const saving = ref(false)
 const error = ref('')
+
+/** 下拉框当前选中的已有品牌（输入的新品牌在字典里还没有时显示占位项） */
+const selectedBrand = computed(() => {
+  const text = brand.value.trim()
+  return options.value.brand.some((o) => o.name === text) ? text : ''
+})
+
+function pickExistingBrand(e: Event) {
+  brand.value = (e.target as HTMLSelectElement).value
+}
 
 // 事件：只展示本条记录自己的事件（新建时不沿用历史，编辑时也不混入库里其他记录的事件）。
 const eventChoices = computed(() => {
@@ -131,17 +141,6 @@ onMounted(async () => {
   }
 })
 
-/** 新填的品牌自动进品牌字典，下次下拉就能直接选（拉黑原因不做字典，不再同步） */
-async function ensureBrandOption(name: string) {
-  if (!name) return
-  if (options.value.brand.some((o) => o.name === name)) return
-  try {
-    await store.createOption('brand', name)
-  } catch {
-    /* 并发或已存在，不阻塞保存 */
-  }
-}
-
 async function addRelation() {
   relationError.value = ''
   const current = currentBrand.value
@@ -226,9 +225,15 @@ async function submit() {
   saving.value = true
   error.value = ''
   try {
+    // 品牌唯一：输入的品牌若与字典里已有品牌同名（忽略大小写 / 全半角），统一用字典里的写法
+    const existingBrand = brandName
+      ? options.value.brand.find((o) => brandKey(o.name) === brandKey(brandName))
+      : undefined
+    const brandValue = existingBrand ? existingBrand.name : brandName
+    if (brandValue) brand.value = brandValue
     const payload: EntryInput = {
       title: titleName || (brandName ? '所有' : ''),
-      brand: brandName,
+      brand: brandValue,
       event: event.value.trim(),
       blocked_on: blockedOn.value,
       level: level.value,
@@ -241,8 +246,7 @@ async function submit() {
     } else {
       await store.createEntry(payload)
     }
-    // 新品牌自动加入品牌字典（拉黑原因不做字典）
-    await ensureBrandOption(brand.value.trim())
+    // 新品牌由后端自动加入品牌字典并保证名称唯一
     // 新建成功后清空表单，避免下一条还带着这次填的事件等内容
     if (!isEdit.value) resetForm()
     await router.push('/')
@@ -271,28 +275,25 @@ async function submit() {
       <div class="form-grid">
         <div class="field span-2">
           <span class="field-label">品牌</span>
-          <input
-            v-model="brand"
-            class="input"
-            list="brand-options"
-            maxlength="60"
-            placeholder="选填，不填则展示名称"
-          />
-          <datalist id="brand-options">
-            <option v-for="o in options.brand" :key="o.id" :value="o.name" />
-          </datalist>
-          <div v-if="options.brand.length" class="chip-row" style="margin-top: 4px">
-            <button
-              v-for="o in options.brand"
-              :key="o.id"
-              type="button"
-              class="chip"
-              :class="{ 'is-active': brand === o.name }"
-              @click="brand = o.name"
+          <div class="input-row brand-row">
+            <input
+              v-model="brand"
+              class="input"
+              maxlength="60"
+              placeholder="选填，不填则展示名称"
+              autocomplete="off"
+            />
+            <select
+              class="select brand-select"
+              :value="selectedBrand"
+              aria-label="选择已有品牌"
+              @change="pickExistingBrand"
             >
-              {{ o.name }}
-            </button>
+              <option value="">选择已有品牌</option>
+              <option v-for="o in options.brand" :key="o.id" :value="o.name">{{ o.name }}</option>
+            </select>
           </div>
+          <span class="muted" style="font-size: 13px">可直接输入新品牌，或从下拉里选已有品牌；品牌名称唯一，重复会自动归到已有品牌</span>
         </div>
 
         <div v-if="currentBrand" class="field span-2">

@@ -155,6 +155,9 @@ def get_entry(cfg: Config, entry_id: int) -> dict[str, Any]:
 def create_entry(cfg: Config, payload: Any) -> dict[str, Any]:
     data = _clean_entry_payload(payload, creating=True)
     with db.connect(cfg.db_path) as conn:
+        # 品牌自动进品牌字典：同名（忽略大小写 / 全半角 / 首尾空白）只保留唯一一个
+        if data.get("brand"):
+            data["brand"] = repo.resolve_brand(conn, data["brand"], data.get("created_at", ""))
         entry_id = repo.insert_entry(conn, data)
         return repo.get_entry(conn, entry_id) or {}
 
@@ -169,6 +172,10 @@ def update_entry(cfg: Config, entry_id: int, payload: Any) -> dict[str, Any]:
         title = data.get("title", existing["title"])
         if not brand and not title:
             raise ApiError(400, "请填写品牌或名称")
+        if brand:
+            canonical = repo.resolve_brand(conn, brand, _now())
+            data["brand"] = canonical
+            brand = canonical
         repo.update_entry(conn, entry_id, data)
         return repo.get_entry(conn, entry_id) or {}
 
@@ -243,10 +250,9 @@ def create_option(cfg: Config, kind: str, payload: Any) -> dict[str, Any]:
     name = _clean_option_name(payload.get("name"))
     note = str(payload.get("note") or "").strip()[:200]
     with db.connect(cfg.db_path) as conn:
-        if conn.execute(
-            "SELECT 1 FROM options WHERE kind = ? AND name = ?", (kind, name)
-        ).fetchone():
-            raise ApiError(409, "这个选项已经存在")
+        conflict = repo.find_brand_conflict(conn, name)
+        if conflict:
+            raise ApiError(409, f"品牌「{conflict['name']}」已存在，名称不能重复")
         option_id = repo.insert_option(conn, kind, name, note, _now())
         return repo.get_option(conn, kind, option_id) or {}
 
@@ -258,12 +264,11 @@ def update_option(cfg: Config, kind: str, option_id: int, payload: Any) -> dict[
     name = _clean_option_name(payload.get("name"))
     note = None if "note" not in payload else str(payload.get("note") or "").strip()[:200]
     with db.connect(cfg.db_path) as conn:
-        conflict = conn.execute(
-            "SELECT id FROM options WHERE kind = ? AND name = ? AND id != ?",
-            (kind, name, option_id),
-        ).fetchone()
+        if repo.get_option(conn, kind, option_id) is None:
+            raise ApiError(404, "字典项不存在")
+        conflict = repo.find_brand_conflict(conn, name, exclude_id=option_id)
         if conflict:
-            raise ApiError(409, "已经存在同名选项")
+            raise ApiError(409, f"品牌「{conflict['name']}」已存在，名称不能重复")
         repo.rename_option(conn, kind, option_id, name, note)
         return repo.get_option(conn, kind, option_id) or {}
 
@@ -314,11 +319,13 @@ def create_brand_relation(cfg: Config, payload: Any) -> dict[str, Any]:
     note = _clean_relation_note(payload.get("note"))
     now = _now()
     with db.connect(cfg.db_path) as conn:
+        # 关联里的新品牌自动补进品牌字典；同名品牌统一归到字典里已有的写法
+        brand = repo.resolve_brand(conn, brand, now)
+        related = repo.resolve_brand(conn, related, now)
+        if brand == related:
+            raise ApiError(400, "品牌不能关联自己")
         if repo.find_brand_relation(conn, brand, related):
             raise ApiError(409, "这两个品牌已经有关联了")
-        # 关联里的新品牌自动补进品牌字典，避免下拉和筛选里缺项
-        repo.ensure_option(conn, "brand", brand, now)
-        repo.ensure_option(conn, "brand", related, now)
         rel_id = repo.insert_brand_relation(conn, brand, related, note, now, now)
         return repo.get_brand_relation(conn, rel_id) or {}
 

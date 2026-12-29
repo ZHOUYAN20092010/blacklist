@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 from contextlib import contextmanager
 from pathlib import Path
 from threading import Lock
@@ -131,6 +132,77 @@ def _drop_reason_dictionary(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM options WHERE kind = 'reason'")
 
 
+def _brand_key(name: str) -> str:
+    return unicodedata.normalize("NFKC", str(name or "").strip()).casefold()
+
+
+def _normalize_brands(conn: sqlite3.Connection) -> None:
+    """品牌必须是唯一的：合并历史大小写/全半角重复的品牌，并把记录里用到但字典缺失的品牌补进字典。"""
+    rows = conn.execute(
+        "SELECT id, name FROM options WHERE kind = 'brand' ORDER BY id"
+    ).fetchall()
+    key_to_name: dict[str, str] = {}
+    for row in rows:
+        name = str(row["name"] or "").strip()
+        key = _brand_key(name)
+        if not key:
+            continue
+        canonical = key_to_name.get(key)
+        if canonical is None:
+            key_to_name[key] = name
+            continue
+        # 重复品牌：记录、关联都归到最早的那个品牌，再删掉重复字典项
+        conn.execute("UPDATE entries SET brand = ? WHERE brand = ?", (canonical, row["name"]))
+        rels = conn.execute(
+            "SELECT id, brand_a, brand_b, note FROM brand_relations "
+            "WHERE brand_a = ? OR brand_b = ?",
+            (row["name"], row["name"]),
+        ).fetchall()
+        for rel in rels:
+            a = canonical if rel["brand_a"] == row["name"] else rel["brand_a"]
+            b = canonical if rel["brand_b"] == row["name"] else rel["brand_b"]
+            if a == b:
+                conn.execute("DELETE FROM brand_relations WHERE id = ?", (rel["id"],))
+                continue
+            if a > b:
+                a, b = b, a
+            conflict = conn.execute(
+                "SELECT id FROM brand_relations WHERE brand_a = ? AND brand_b = ? AND id != ?",
+                (a, b, rel["id"]),
+            ).fetchone()
+            if conflict:
+                conn.execute("DELETE FROM brand_relations WHERE id = ?", (rel["id"],))
+            else:
+                conn.execute(
+                    "UPDATE brand_relations SET brand_a = ?, brand_b = ? WHERE id = ?",
+                    (a, b, rel["id"]),
+                )
+        conn.execute("DELETE FROM options WHERE id = ?", (row["id"],))
+
+    if not key_to_name:
+        conn.execute(
+            "INSERT OR IGNORE INTO options(kind, name, note, created_at) "
+            "SELECT DISTINCT 'brand', TRIM(brand), '', '' FROM entries "
+            "WHERE TRIM(brand) <> ''"
+        )
+        return
+
+    # 记录里使用但字典里缺失的品牌补进字典（按首次出现顺序去重）
+    seen = dict(key_to_name)
+    for row in conn.execute(
+        "SELECT brand FROM entries WHERE TRIM(brand) <> '' ORDER BY id"
+    ).fetchall():
+        name = str(row["brand"] or "").strip()
+        key = _brand_key(name)
+        if not key or key in seen:
+            continue
+        seen[key] = name
+        conn.execute(
+            "INSERT OR IGNORE INTO options(kind, name, note, created_at) VALUES ('brand', ?, '', '')",
+            (name,),
+        )
+
+
 # 首次启动不预置任何示例选项：品牌、拉黑原因都由用户自己输入，字典只保留品牌。
 DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {}
 
@@ -169,6 +241,7 @@ def init_db(db_path: str) -> None:
         _migrate_category_to_event(conn)
         _drop_image_column(conn)
         _drop_reason_dictionary(conn)
+        _normalize_brands(conn)
 
         seeded = conn.execute("SELECT value FROM meta WHERE key='defaults_seeded'").fetchone()
         if not seeded:

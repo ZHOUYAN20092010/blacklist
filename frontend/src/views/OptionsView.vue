@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
+import { brandKey } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { BrandRelation, OptionItem } from '@/types'
 import { askConfirm } from '@/utils/confirm'
@@ -24,6 +25,11 @@ const relError = ref('')
 
 const current = computed(() => options.value.brand)
 
+function findBrandConflict(name: string, excludeId?: number) {
+  const key = brandKey(name)
+  return current.value.find((o) => o.id !== excludeId && brandKey(o.name) === key)
+}
+
 onMounted(() => void store.refreshMeta())
 
 function showToast(msg: string) {
@@ -35,6 +41,11 @@ async function add() {
   const name = newName.value.trim()
   if (!name) return
   error.value = ''
+  const dup = findBrandConflict(name)
+  if (dup) {
+    error.value = `品牌「${dup.name}」已存在，名称不能重复`
+    return
+  }
   try {
     await store.createOption('brand', name)
     newName.value = ''
@@ -54,6 +65,11 @@ async function saveEdit(item: OptionItem) {
   const name = editingName.value.trim()
   if (!name) return
   error.value = ''
+  const dup = findBrandConflict(name, item.id)
+  if (dup) {
+    error.value = `品牌「${dup.name}」已存在，名称不能重复`
+    return
+  }
   try {
     await store.updateOption('brand', item.id, name)
     editingId.value = null
@@ -148,7 +164,7 @@ async function removeRelation(item: BrandRelation) {
     <section class="hero">
       <p class="page-kicker">BRAND DICTIONARY</p>
       <h1 class="hero-title">品牌字典</h1>
-      <p class="hero-sub">品牌在这里统一管理；拉黑原因不做字典，新建 / 编辑记录时随手添加，历史原因会自动提示。</p>
+      <p class="hero-sub">品牌在这里统一管理，名称唯一、不可重复；拉黑原因不做字典，新建 / 编辑记录时随手添加。</p>
     </section>
 
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>

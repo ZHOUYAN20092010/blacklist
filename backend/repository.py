@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
+import unicodedata
 from typing import Any
 
 from errors import ApiError
@@ -42,6 +43,38 @@ def _row_to_entry(row: sqlite3.Row) -> dict[str, Any]:
     # 布尔字段统一给前端布尔，避免各处写 === 1
     item["active"] = bool(item.get("active", 1))
     return item
+
+
+def brand_key(name: str) -> str:
+    """品牌名归一化键：全角/半角、大小写、首尾空白都视为同一个品牌。"""
+    return unicodedata.normalize("NFKC", str(name or "").strip()).casefold()
+
+
+def find_brand_conflict(
+    conn: sqlite3.Connection, name: str, exclude_id: int | None = None
+) -> dict[str, Any] | None:
+    """按归一化键查找是否已有同名品牌（可排除指定字典项）。"""
+    key = brand_key(name)
+    if not key:
+        return None
+    for row in conn.execute("SELECT id, name FROM options WHERE kind = 'brand' ORDER BY id"):
+        if exclude_id is not None and row["id"] == exclude_id:
+            continue
+        if brand_key(row["name"]) == key:
+            return dict(row)
+    return None
+
+
+def resolve_brand(conn: sqlite3.Connection, name: str, created_at: str = "") -> str:
+    """把记录里的品牌归一到字典：已有同名品牌就用字典里的写法，没有才新增，保证品牌唯一。"""
+    text = str(name or "").strip()
+    if not text:
+        return ""
+    existing = find_brand_conflict(conn, text)
+    if existing:
+        return existing["name"]
+    ensure_option(conn, "brand", text, created_at)
+    return text
 
 
 def _split_names(raw: str) -> list[str]:
@@ -367,6 +400,9 @@ def import_options(conn: sqlite3.Connection, groups: dict[str, Any]) -> int:
             name = str(item.get("name", "")).strip() if isinstance(item, dict) else str(item).strip()
             if not name or len(name) > 60:
                 continue
+            if kind == "brand" and find_brand_conflict(conn, name):
+                # 导入时按归一化名称去重，只保留唯一品牌
+                continue
             note = str(item.get("note", "")).strip() if isinstance(item, dict) else ""
             cur = conn.execute(
                 "INSERT OR IGNORE INTO options(kind, name, note, created_at) VALUES (?, ?, ?, '')",
@@ -389,8 +425,10 @@ def import_brand_relations(
         if not a or not b or a == b:
             continue
         note = str(item.get("note", "") or "").strip()[:RELATION_NOTE_MAX]
-        ensure_option(conn, "brand", a, created_at)
-        ensure_option(conn, "brand", b, created_at)
+        a = resolve_brand(conn, a, created_at)
+        b = resolve_brand(conn, b, created_at)
+        if a == b:
+            continue
         ca, cb = canonical_brand_pair(a, b)
         cur = conn.execute(
             "INSERT OR IGNORE INTO brand_relations"
@@ -410,6 +448,8 @@ def import_entries(conn: sqlite3.Connection, items: list[dict[str, Any]], overwr
         brand = str(item.get("brand", "")).strip()
         if not title and not brand:
             continue
+        if brand:
+            brand = resolve_brand(conn, brand)
         existing = conn.execute(
             "SELECT id FROM entries WHERE title = ? AND brand = ? AND blocked_on = ?",
             (title, brand, str(item.get("blocked_on", "")).strip()),

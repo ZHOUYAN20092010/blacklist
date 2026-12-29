@@ -42,3 +42,8 @@ export function relationsFor(
     .filter((r) => r.brand_a === target || r.brand_b === target)
     .map((r) => ({ ...r, other: relationOther(r, target) }))
 }
+
+/** 品牌名归一键：忽略首尾空白、全半角与大小写差异，用于唯一性校验与匹配已有品牌。 */
+export function brandKey(name: string | null | undefined): string {
+  return (name || '').normalize('NFKC').trim().toLowerCase()
+}

@@ -248,6 +248,47 @@ async def main() -> None:
             res = await client.delete(f"/api/brand-relations/{imported_rel_id}")
             assert res.status == 404
 
+            # 11.6 品牌唯一性：新建 / 改名去重（忽略大小写与全半角）；记录里的品牌自动归一到字典
+            res = await client.post("/api/options/brand", json={"name": "TestBrand"})
+            assert res.status == 201, await res.text()
+            tb_id = (await res.json())["id"]
+            for dup in ("TestBrand", "testbrand", "ＴｅｓｔＢｒａｎｄ"):
+                res = await client.post("/api/options/brand", json={"name": dup})
+                assert res.status == 409, (dup, await res.text())
+                assert "TestBrand" in (await res.json())["error"]
+            res = await client.patch(f"/api/options/brand/{tb_id}", json={"name": "甲"})
+            assert res.status == 409
+            res = await client.patch(f"/api/options/brand/{tb_id}", json={"name": "TestBrand"})
+            assert res.status == 200
+
+            res = await client.post("/api/entries", json={"brand": "testbrand", "title": "归一测试"})
+            assert res.status == 201, await res.text()
+            canon = await res.json()
+            assert canon["brand"] == "TestBrand"
+            res = await client.post("/api/entries", json={"brand": "  TestBrand  "})
+            assert (await res.json())["brand"] == "TestBrand"
+            res = await client.post("/api/entries", json={"brand": "全新品牌", "title": "新品牌"})
+            assert res.status == 201, await res.text()
+            new_entry = await res.json()
+            assert new_entry["brand"] == "全新品牌"
+            res = await client.post("/api/entries", json={"brand": "全新品牌", "title": "再用"})
+            assert (await res.json())["brand"] == "全新品牌"
+            brands = [o["name"] for o in (await (await client.get("/api/options")).json())["brand"]]
+            assert sum(1 for b in brands if b.strip().lower() == "testbrand") == 1
+            assert brands.count("全新品牌") == 1
+            # 更新记录时同样归一：改成已有品牌的大小写变体，落库仍是字典里的写法
+            res = await client.patch(f"/api/entries/{new_entry['id']}", json={"brand": "testbrand"})
+            assert (await res.json())["brand"] == "TestBrand"
+            # 品牌关联里的品牌也按字典归一，不会产生重复品牌
+            res = await client.post(
+                "/api/brand-relations", json={"brand": "testbrand", "related": "全新品牌"}
+            )
+            assert res.status == 201, await res.text()
+            rel_new = await res.json()
+            assert {rel_new["brand_a"], rel_new["brand_b"]} == {"TestBrand", "全新品牌"}
+            res = await client.delete(f"/api/brand-relations/{rel_new['id']}")
+            assert res.status == 204
+
     # 12. 老库升级：旧字段内容并入备注后删列，渠道字典清理
     import sqlite3
 
@@ -272,6 +313,8 @@ async def main() -> None:
             INSERT INTO entries(title, brand, category, detail, tags, channel, price, note)
                 VALUES ('草莓酸奶', '某奶制品', '饮品', '喝完不舒服', '乳制品', '电商', '29.9 元', '已退货');
             INSERT INTO options(kind, name) VALUES ('channel', '电商'), ('category', '饮品'), ('reason', '味道踩雷');
+            INSERT INTO options(kind, name) VALUES ('brand', '某奶制品'), ('brand', '某奶制品 ');
+            INSERT INTO options(kind, name) VALUES ('brand', 'CaseBrand'), ('brand', 'casebrand');
             """
         )
         conn.commit()
@@ -287,6 +330,8 @@ async def main() -> None:
         assert "经过：喝完不舒服" in row["note"] and "标签：乳制品" in row["note"]
         assert "渠道：电商" in row["note"] and "价格：29.9 元" in row["note"]
         assert conn.execute("SELECT COUNT(*) FROM options WHERE kind IN ('channel','category','reason')").fetchone()[0] == 0
+        brand_names = [r["name"] for r in conn.execute("SELECT name FROM options WHERE kind = 'brand' ORDER BY id")]
+        assert brand_names == ["某奶制品", "CaseBrand"], brand_names
         conn.close()
 
     print("ALL API TESTS PASSED")
