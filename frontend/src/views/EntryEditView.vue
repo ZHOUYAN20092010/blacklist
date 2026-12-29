@@ -32,10 +32,12 @@ const reasonInput = ref('')
 const saving = ref(false)
 const error = ref('')
 
-// 事件：展示历史事件，点 + 可新增（单条记录一个事件）
+// 事件：新建记录时不沿用历史事件，事件区从空白开始、本次添加的才展示；
+// 编辑已有记录时才列出历史事件供直接点选（点 + 可新增，单条记录一个事件）。
 const eventChoices = computed(() => {
-  const list = [...events.value]
   const current = event.value.trim()
+  if (!isEdit.value) return current ? [{ name: current, count: 0 }] : []
+  const list = [...events.value]
   if (current && !list.some((e) => e.name === current)) list.unshift({ name: current, count: 0 })
   return list
 })
@@ -49,15 +51,27 @@ function pickEvent(name: string) {
 // 导致直接点确定又加了一遍上次的事件。这里用序列号 + 输入标记做兜底清理。
 let eventTyping = false
 let eventOpenSeq = 0
+// 每次打开都换一个全新的 input 节点，并且未真正敲键盘前收到任何自动填充/回填都立刻清掉
+const eventOpenKey = ref(0)
 
 function markEventTyping() {
   eventTyping = true
+}
+
+function onNewEventInput(ev: Event) {
+  if (eventTyping) return
+  const el = ev.target as HTMLInputElement
+  if (el.value) {
+    el.value = ''
+    newEvent.value = ''
+  }
 }
 
 function startNewEvent() {
   addingEvent.value = true
   newEvent.value = ''
   eventTyping = false
+  eventOpenKey.value++
   const seq = ++eventOpenSeq
   void nextTick(() => {
     const el = eventInput.value
@@ -74,6 +88,7 @@ function startNewEvent() {
     requestAnimationFrame(wipe)
     window.setTimeout(wipe, 80)
     window.setTimeout(wipe, 260)
+    window.setTimeout(wipe, 600)
   })
 }
 
@@ -374,8 +389,12 @@ async function submit() {
             </button>
             <button type="button" class="chip chip-add" aria-label="添加新事件" @click="startNewEvent">＋</button>
           </div>
+          <span v-if="!isEdit && !eventChoices.length && !addingEvent" class="muted" style="font-size: 13px">
+            新建记录不沿用以前的事件，点 ＋ 添加本次事件
+          </span>
           <div v-if="addingEvent" class="input-row" style="margin-top: 4px">
             <input
+              :key="eventOpenKey"
               ref="eventInput"
               v-model="newEvent"
               class="input"
@@ -385,6 +404,8 @@ async function submit() {
               autocapitalize="off"
               autocorrect="off"
               spellcheck="false"
+              @input="onNewEventInput"
+              @beforeinput="markEventTyping"
               @keydown="markEventTyping"
               @compositionstart="markEventTyping"
               @paste="markEventTyping"
