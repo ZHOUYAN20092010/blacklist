@@ -51,9 +51,15 @@ async def main() -> None:
             assert res.status == 201
             reason_id = (await res.json())["id"]
 
-            # 3. 新建记录（品牌必填；名称留空默认为「所有」；已删字段提交时忽略）
-            res = await client.post("/api/entries", json={"title": "草莓酸奶"})
+            # 3. 新建记录（品牌选填，品牌和名称至少填一个；有品牌时名称留空默认为「所有」；已删字段提交时忽略）
+            res = await client.post("/api/entries", json={})
             assert res.status == 400
+            res = await client.post("/api/entries", json={"title": "无品牌商品"})
+            assert res.status == 201, await res.text()
+            no_brand = await res.json()
+            assert no_brand["brand"] == "" and no_brand["title"] == "无品牌商品"
+            res = await client.delete(f"/api/entries/{no_brand['id']}")
+            assert res.status == 204
             res = await client.post(
                 "/api/entries",
                 json={
@@ -152,6 +158,8 @@ async def main() -> None:
             res = await client.patch(f"/api/entries/{eid}", json={"note": "已退货"})
             assert res.status == 200
             assert (await res.json())["note"] == "已退货"
+            res = await client.patch(f"/api/entries/{eid}", json={"brand": "", "title": ""})
+            assert res.status == 400
             res = await client.post(f"/api/entries/{eid}/unblock", json={"note": "换了批次"})
             unblocked = await res.json()
             assert unblocked["active"] is False and unblocked["unblock_note"] == "换了批次"

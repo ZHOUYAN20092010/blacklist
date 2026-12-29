@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 
 import { api } from '@/api/client'
-import { levelInfo, relationsFor, splitNames } from '@/data/options'
+import { entryLabel, levelInfo, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
 import { askConfirm } from '@/utils/confirm'
@@ -36,7 +36,7 @@ onMounted(async () => {
 async function toggleActive() {
   if (!entry.value) return
   if (entry.value.active) {
-    const ok = await askConfirm(`确定解封「${entry.value.title || entry.value.brand}」吗？`, {
+    const ok = await askConfirm(`确定解封「${entryLabel(entry.value)}」吗？`, {
       title: '解封确认',
     })
     if (!ok) return
@@ -49,7 +49,7 @@ async function toggleActive() {
 
 async function remove() {
   if (!entry.value) return
-  const ok = await askConfirm(`确定删除「${entry.value.title || entry.value.brand}」吗？此操作不可撤销。`, {
+  const ok = await askConfirm(`确定删除「${entryLabel(entry.value)}」吗？此操作不可撤销。`, {
     title: '删除记录',
     danger: true,
     confirmText: '删除',
@@ -83,10 +83,9 @@ async function remove() {
         <div class="detail-hero">
           <div style="flex: 1; min-width: 0">
             <div class="entry-origin">
-              <span v-if="entry.brand" class="entry-brand">{{ entry.brand }}</span>
               <span v-if="!entry.active" class="unblocked-pill">已解封</span>
             </div>
-            <h1 class="detail-title">{{ entry.title || entry.brand || '未命名记录' }}</h1>
+            <h1 class="detail-title">{{ entryLabel(entry) }}</h1>
             <div class="entry-origin">
               <span class="level-badge" :class="level.tone">{{ level.label }} · {{ level.short }}</span>
               <span v-if="entry.rating" class="rating-row" style="margin: 0">

@@ -216,8 +216,10 @@ async function removeRelation(rel: BrandRelation & { other: string }) {
 }
 
 async function submit() {
-  if (!brand.value.trim()) {
-    error.value = '请填写品牌'
+  const brandName = brand.value.trim()
+  const titleName = title.value.trim()
+  if (!brandName && !titleName) {
+    error.value = '请填写品牌或名称'
     return
   }
   if (reasonInput.value.trim()) addCustomReason()
@@ -225,8 +227,8 @@ async function submit() {
   error.value = ''
   try {
     const payload: EntryInput = {
-      title: title.value.trim() || '所有',
-      brand: brand.value.trim(),
+      title: titleName || (brandName ? '所有' : ''),
+      brand: brandName,
       event: event.value.trim(),
       blocked_on: blockedOn.value,
       level: level.value,
@@ -274,12 +276,13 @@ async function submit() {
     <form class="card form-section" autocomplete="off" @submit.prevent="submit">
       <div class="form-grid">
         <div class="field span-2">
-          <span class="field-label">品牌 *</span>
+          <span class="field-label">品牌</span>
           <input
             v-model="brand"
             class="input"
             list="brand-options"
             maxlength="60"
+            placeholder="选填，不填则展示名称"
           />
           <datalist id="brand-options">
             <option v-for="o in options.brand" :key="o.id" :value="o.name" />
@@ -353,7 +356,7 @@ async function submit() {
 
         <label class="field span-2">
           <span class="field-label">名称</span>
-          <input v-model="title" class="input" maxlength="120" />
+          <input v-model="title" class="input" maxlength="120" placeholder="有品牌时留空默认为「所有」" />
         </label>
 
         <div class="field span-2">

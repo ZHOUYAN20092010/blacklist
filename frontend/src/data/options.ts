@@ -1,4 +1,4 @@
-import type { BrandRelation } from '@/types'
+import type { BrandRelation, Entry } from '@/types'
 
 /** 展示用的固定选项；品牌与拉黑原因以后端字典为准，可自由增改。 */
 export const LEVELS = [
@@ -14,6 +14,11 @@ export const OPTION_TABS = [
 
 export function levelInfo(level: number) {
   return LEVELS.find((l) => l.value === level) ?? LEVELS[1]
+}
+
+/** 展示名：有品牌时展示品牌，没有品牌时展示名称。 */
+export function entryLabel(entry: Pick<Entry, 'brand' | 'title'>, fallback = '未命名记录'): string {
+  return (entry.brand || '').trim() || (entry.title || '').trim() || fallback
 }
 
 export function splitNames(raw: string | null | undefined): string[] {

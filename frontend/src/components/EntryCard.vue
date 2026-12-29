@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import { levelInfo, relationsFor, splitNames } from '@/data/options'
+import { entryLabel, levelInfo, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
 
@@ -19,7 +19,6 @@ const relations = computed(() => relationsFor(store.brandRelations, props.entry.
   <article class="entry-card" :class="{ 'is-unblocked': !entry.active }">
     <div class="entry-top">
       <div class="entry-origin">
-        <span v-if="entry.brand" class="entry-brand">{{ entry.brand }}</span>
         <span v-if="!entry.active" class="unblocked-pill">已解封</span>
       </div>
       <span class="level-badge" :class="level.tone">{{ level.label }}</span>
@@ -28,7 +27,7 @@ const relations = computed(() => relationsFor(store.brandRelations, props.entry.
     <div class="entry-body">
       <div class="entry-text">
         <RouterLink :to="`/entry/${entry.id}`" class="entry-title">
-          {{ entry.title || entry.brand || '未命名记录' }}
+          {{ entryLabel(entry) }}
         </RouterLink>
 
         <div v-if="reasons.length" class="reason-list">

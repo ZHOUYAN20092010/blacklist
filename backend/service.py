@@ -109,9 +109,9 @@ def _clean_entry_payload(payload: Any, *, creating: bool) -> dict[str, Any]:
         data[field] = num
 
     if creating:
-        if not data.get("brand"):
-            raise ApiError(400, "请填写品牌")
-        if not data.get("title"):
+        if not data.get("brand") and not data.get("title"):
+            raise ApiError(400, "请填写品牌或名称")
+        if not data.get("title") and data.get("brand"):
             data["title"] = "所有"
         data.setdefault("level", 2)
         data.setdefault("rating", 0)
@@ -120,9 +120,7 @@ def _clean_entry_payload(payload: Any, *, creating: bool) -> dict[str, Any]:
         data.setdefault("created_at", _now())
         data["updated_at"] = _now()
     else:
-        if "brand" in data and not data["brand"]:
-            raise ApiError(400, "品牌不能为空")
-        if "title" in data and not data["title"]:
+        if "title" in data and not data["title"] and data.get("brand"):
             data["title"] = "所有"
         data["updated_at"] = _now()
     return data
@@ -164,8 +162,13 @@ def create_entry(cfg: Config, payload: Any) -> dict[str, Any]:
 def update_entry(cfg: Config, entry_id: int, payload: Any) -> dict[str, Any]:
     data = _clean_entry_payload(payload, creating=False)
     with db.connect(cfg.db_path) as conn:
-        if repo.get_entry(conn, entry_id) is None:
+        existing = repo.get_entry(conn, entry_id)
+        if existing is None:
             raise ApiError(404, "记录不存在")
+        brand = data.get("brand", existing["brand"])
+        title = data.get("title", existing["title"])
+        if not brand and not title:
+            raise ApiError(400, "请填写品牌或名称")
         repo.update_entry(conn, entry_id, data)
         return repo.get_entry(conn, entry_id) or {}
 

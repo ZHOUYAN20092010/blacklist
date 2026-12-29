@@ -4,7 +4,7 @@ import { RouterLink, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import EntryCard from '@/components/EntryCard.vue'
-import { LEVELS } from '@/data/options'
+import { LEVELS, entryLabel } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { Entry } from '@/types'
 import { askConfirm } from '@/utils/confirm'
@@ -38,7 +38,7 @@ watch(q, () => {
 
 async function toggleEntry(entry: Entry) {
   if (entry.active) {
-    const ok = await askConfirm(`确定解封「${entry.title || entry.brand}」吗？记录会保留在「已解封」里。`, {
+    const ok = await askConfirm(`确定解封「${entryLabel(entry)}」吗？记录会保留在「已解封」里。`, {
       title: '解封确认',
     })
     if (!ok) return
