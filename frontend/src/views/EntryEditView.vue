@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
@@ -29,15 +29,40 @@ const selectedReasons = ref<string[]>([])
 const saving = ref(false)
 const error = ref('')
 
-/** 下拉框当前选中的已有品牌（输入的新品牌在字典里还没有时显示占位项） */
-const selectedBrand = computed(() => {
-  const text = brand.value.trim()
-  return options.value.brand.some((o) => o.name === text) ? text : ''
+/** 品牌：输入框内直接输入新品牌，点右侧箭头展开已有品牌列表选择；合并为一个控件 */
+const brandCombo = ref<HTMLElement | null>(null)
+const brandMenuOpen = ref(false)
+// 只有用户正在输入时才按输入内容过滤；点箭头展开时始终列出全部已有品牌（方便编辑时切换）
+const brandQuery = ref('')
+const brandMenuOptions = computed(() => {
+  const q = brandKey(brandQuery.value)
+  if (!q) return options.value.brand
+  return options.value.brand.filter((o) => brandKey(o.name).includes(q))
 })
 
-function pickExistingBrand(e: Event) {
-  brand.value = (e.target as HTMLSelectElement).value
+function toggleBrandMenu() {
+  brandQuery.value = ''
+  brandMenuOpen.value = !brandMenuOpen.value
 }
+
+function onBrandInput() {
+  brandQuery.value = brand.value
+  brandMenuOpen.value = true
+}
+
+function pickBrand(name: string) {
+  brand.value = name
+  brandQuery.value = ''
+  brandMenuOpen.value = false
+}
+
+function onDocPointerDown(ev: PointerEvent) {
+  if (!brandMenuOpen.value) return
+  const combo = brandCombo.value
+  if (combo && !combo.contains(ev.target as Node)) brandMenuOpen.value = false
+}
+
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocPointerDown))
 
 // 事件：只展示本条记录自己的事件（新建时不沿用历史，编辑时也不混入库里其他记录的事件）。
 const eventChoices = computed(() => {
@@ -124,6 +149,7 @@ const relatedBrandOptions = computed(() => {
 })
 
 onMounted(async () => {
+  document.addEventListener('pointerdown', onDocPointerDown)
   await Promise.all([store.fetchOptions(), store.fetchBrandRelations()])
   if (!isEdit.value) return
   try {
@@ -247,6 +273,7 @@ async function submit() {
       await store.createEntry(payload)
     }
     // 新品牌由后端自动加入品牌字典并保证名称唯一
+    brandMenuOpen.value = false
     // 新建成功后清空表单，避免下一条还带着这次填的事件等内容
     if (!isEdit.value) resetForm()
     await router.push('/')
@@ -275,23 +302,47 @@ async function submit() {
       <div class="form-grid">
         <div class="field span-2">
           <span class="field-label">品牌</span>
-          <div class="input-row brand-row">
+          <div ref="brandCombo" class="combo">
             <input
               v-model="brand"
-              class="input"
-              maxlength="60"
+              class="input combo-input"
               placeholder="选填，不填则展示名称"
+              maxlength="60"
               autocomplete="off"
+              role="combobox"
+              aria-label="品牌"
+              aria-controls="brand-menu"
+              :aria-expanded="brandMenuOpen && brandMenuOptions.length > 0"
+              @input="onBrandInput"
+              @keydown.down.prevent="toggleBrandMenu"
+              @keydown.esc="brandMenuOpen = false"
+              @keydown.enter="brandMenuOpen = false"
             />
-            <select
-              class="select brand-select"
-              :value="selectedBrand"
+            <button
+              type="button"
+              class="combo-toggle"
               aria-label="选择已有品牌"
-              @change="pickExistingBrand"
+              tabindex="-1"
+              :disabled="!options.brand.length"
+              @mousedown.prevent
+              @click="toggleBrandMenu"
             >
-              <option value="">选择已有品牌</option>
-              <option v-for="o in options.brand" :key="o.id" :value="o.name">{{ o.name }}</option>
-            </select>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div v-if="brandMenuOpen && brandMenuOptions.length" id="brand-menu" class="combo-menu" role="listbox">
+              <button
+                v-for="o in brandMenuOptions"
+                :key="o.id"
+                type="button"
+                class="combo-option"
+                :class="{ 'is-selected': brand.trim() === o.name }"
+                role="option"
+                :aria-selected="brand.trim() === o.name"
+                @click="pickBrand(o.name)"
+              >
+                {{ o.name }}
+              </button>
+            </div>
           </div>
         </div>
 
