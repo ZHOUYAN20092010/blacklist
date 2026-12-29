@@ -7,12 +7,12 @@ import { LEVELS } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 
 const store = useBlacklistStore()
-const { stats } = storeToRefs(store)
+const { stats, reasons } = storeToRefs(store)
 const error = ref('')
 
 onMounted(async () => {
   try {
-    await store.fetchStats()
+    await Promise.all([store.fetchStats(), store.fetchReasons()])
   } catch (err) {
     error.value = err instanceof Error ? err.message : '加载统计失败'
   }
@@ -50,7 +50,7 @@ const maxLevel = computed(() =>
         <div class="stat-card"><strong>{{ stats.unblocked }}</strong><span>已解封</span></div>
         <div class="stat-card"><strong>{{ stats.brand_options }}</strong><span>自定义品牌</span></div>
         <div class="stat-card"><strong>{{ stats.brand_relations }}</strong><span>品牌关联</span></div>
-        <div class="stat-card"><strong>{{ stats.reason_options }}</strong><span>拉黑原因</span></div>
+        <div class="stat-card"><strong>{{ reasons.length }}</strong><span>拉黑原因</span></div>
       </div>
 
       <section class="card">

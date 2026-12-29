@@ -1,6 +1,6 @@
 <!--
   左侧栏：≥1100px 常驻，<1100px 抽屉。
-  三段：浏览入口 / 状态筛选 / 品牌与原因筛选（均来自后端字典，随增删改实时刷新）。
+  三段：浏览入口 / 状态筛选 / 品牌与原因筛选（品牌来自字典，原因来自记录汇总，随增删改实时刷新）。
 -->
 <script setup lang="ts">
 import { computed } from 'vue'
@@ -15,11 +15,11 @@ const emit = defineEmits<{ close: [] }>()
 const route = useRoute()
 const router = useRouter()
 const store = useBlacklistStore()
-const { active, brand, reason, stats, options } = storeToRefs(store)
+const { active, brand, reason, stats, options, reasons } = storeToRefs(store)
 
 const navs = [
   { to: '/', label: '拉黑记录', icon: 'M12 3.5l8.5 4.2v5.1c0 4.6-3.4 7.6-8.5 9.2-5.1-1.6-8.5-4.6-8.5-9.2V7.7zM9 12l2 2 4-4' },
-  { to: '/options', label: '自定义字典', icon: 'M4 6h16M4 12h16M4 18h10M17 16v5M14.5 18.5h5' },
+  { to: '/options', label: '品牌字典', icon: 'M4 6h16M4 12h16M4 18h10M17 16v5M14.5 18.5h5' },
   { to: '/stats', label: '统计', icon: 'M5 19V11M10 19V5M15 19v-6M20 19V8' },
   { to: '/settings', label: '数据设置', icon: 'M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M7 15v4' },
 ]
@@ -36,9 +36,7 @@ const statuses = computed<{ key: ActiveFilter; label: string; count: number | st
   { key: '0', label: '已解封', count: stats.value?.unblocked ?? '—' },
 ])
 
-const usedReasons = computed(() =>
-  options.value.reason.filter((o) => o.count > 0).slice(0, 10),
-)
+const usedReasons = computed(() => reasons.value.slice(0, 10))
 
 async function pickStatus(key: ActiveFilter) {
   active.value = key
@@ -131,7 +129,7 @@ async function pickReason(name: string) {
         <nav class="side-nav">
           <button
             v-for="item in usedReasons"
-            :key="item.id"
+            :key="item.name"
             type="button"
             class="side-item"
             :class="{ 'is-active': reason === item.name }"

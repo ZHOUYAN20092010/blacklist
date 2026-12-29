@@ -11,6 +11,7 @@ HTTP 控制器：解析请求 → 调 service → 返回 JSON。
   POST   /api/entries/{id}/unblock       解封 {note}
   POST   /api/entries/{id}/reblock       重新拉黑
   GET    /api/events                     已有事件（去重汇总，供建议与筛选）
+  GET    /api/reasons                    已有拉黑原因（按记录汇总，供建议与筛选）
   GET    /api/options                    自定义字典（品牌 / 原因，带引用数）
   POST   /api/options/{kind}             新增字典项，201
   PUT/PATCH /api/options/{kind}/{id}     重命名 / 改备注（联动已有记录与品牌关联）
@@ -118,6 +119,10 @@ async def event_collection(request: web.Request) -> web.StreamResponse:
     return web.json_response(service.list_events(_cfg(request)))
 
 
+async def reason_collection(request: web.Request) -> web.StreamResponse:
+    return web.json_response(service.list_reasons(_cfg(request)))
+
+
 async def option_collection(request: web.Request) -> web.StreamResponse:
     return web.json_response(service.list_options(_cfg(request)))
 
@@ -187,6 +192,7 @@ def register(app: web.Application) -> None:
     app.router.add_post("/api/entries/{id}/unblock", unblock_entry)
     app.router.add_post("/api/entries/{id}/reblock", reblock_entry)
     app.router.add_get("/api/events", event_collection)
+    app.router.add_get("/api/reasons", reason_collection)
     app.router.add_get("/api/options", option_collection)
     app.router.add_post("/api/options/{kind}", option_item)
     app.router.add_put("/api/options/{kind}/{id}", option_item)

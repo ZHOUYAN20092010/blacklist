@@ -1,4 +1,4 @@
-export type OptionKind = 'brand' | 'reason'
+export type OptionKind = 'brand'
 
 export interface OptionItem {
   id: number
@@ -49,7 +49,6 @@ export interface Stats {
   active: number
   unblocked: number
   brand_options: number
-  reason_options: number
   brand_relations: number
   by_level: Record<string, number>
   top_reasons: { name: string; count: number }[]

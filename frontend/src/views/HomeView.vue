@@ -11,7 +11,7 @@ import { askConfirm } from '@/utils/confirm'
 
 const store = useBlacklistStore()
 const route = useRoute()
-const { entries, options, events, stats, loading, error, q, brand, event, reason, active, level, sort } =
+const { entries, options, events, reasons, stats, loading, error, q, brand, event, reason, active, level, sort } =
   storeToRefs(store)
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
@@ -73,7 +73,7 @@ async function toggleEntry(entry: Entry) {
         <span>自定义品牌</span>
       </div>
       <div class="stat-pill">
-        <strong>{{ options.reason.length }}</strong>
+        <strong>{{ reasons.length }}</strong>
         <span>拉黑原因</span>
       </div>
     </div>
@@ -96,7 +96,7 @@ async function toggleEntry(entry: Entry) {
         </select>
         <select v-model="reason" class="select" aria-label="按原因筛选">
           <option value="">全部原因</option>
-          <option v-for="o in options.reason" :key="o.id" :value="o.name">{{ o.name }} ({{ o.count }})</option>
+          <option v-for="r in reasons" :key="r.name" :value="r.name">{{ r.name }} ({{ r.count }})</option>
         </select>
         <select v-model="event" class="select" aria-label="按事件筛选">
           <option value="">全部事件</option>

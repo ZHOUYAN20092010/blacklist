@@ -21,12 +21,11 @@ ENTRY_COLUMNS = (
     "note",
 )
 
-OPTION_KINDS = ("brand", "reason")
+# 字典只保留品牌；拉黑原因随记录自由填写，按记录汇总成历史建议
+OPTION_KINDS = ("brand",)
 
-# 字典类型 → entries 里对应的列（reason 是逗号分隔的多选列）
 OPTION_COLUMN = {
     "brand": "brand",
-    "reason": "reasons",
 }
 
 # 品牌关联备注的最大长度（与 service 共用）
@@ -56,9 +55,6 @@ def _has_name(raw: str, name: str) -> bool:
 def _usage_sql(kind: str) -> str:
     """统计某个字典项被多少条拉黑记录引用。"""
     column = OPTION_COLUMN[kind]
-    if kind == "reason":
-        # 逗号包裹，精确匹配单个原因，避免子串误伤
-        return f"SELECT COUNT(*) FROM entries WHERE (',' || {column} || ',') LIKE ('%,' || ? || ',%')"
     return f"SELECT COUNT(*) FROM entries WHERE {column} = ?"
 
 
@@ -161,6 +157,16 @@ def list_events(conn: sqlite3.Connection) -> list[dict[str, Any]]:
     return [dict(row) for row in rows]
 
 
+def list_reasons(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    """从已有记录的 reasons 列汇总去重的原因（名称 + 使用次数），供输入建议与筛选使用。"""
+    counts: dict[str, int] = {}
+    for row in conn.execute("SELECT reasons FROM entries WHERE TRIM(reasons) <> ''"):
+        for name in _split_names(row["reasons"]):
+            counts[name] = counts.get(name, 0) + 1
+    items = sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+    return [{"name": name, "count": count} for name, count in items]
+
+
 def list_options(conn: sqlite3.Connection) -> dict[str, list[dict[str, Any]]]:
     result: dict[str, list[dict[str, Any]]] = {kind: [] for kind in OPTION_KINDS}
     rows = conn.execute(
@@ -216,24 +222,11 @@ def rename_option(
     if old_name == name:
         return
 
-    # 联动已引用记录：单值列直接等号替换，多值列逐项替换
+    # 联动已引用记录：单值列等号替换
     column = OPTION_COLUMN[kind]
-    rows = conn.execute(
-        f"SELECT id, {column} AS val FROM entries WHERE {column} LIKE ?",
-        (f"%{old_name}%",),
-    ).fetchall()
-    for row in rows:
-        val = row["val"] or ""
-        if kind == "reason":
-            names = [_name if _name != old_name else name for _name in _split_names(val)]
-            # 去重并保持顺序
-            seen: set[str] = set()
-            unique = [n for n in names if not (n in seen or seen.add(n))]
-            new_val = ",".join(unique)
-        else:
-            new_val = name if val == old_name else val
-        conn.execute(f"UPDATE entries SET {column} = ? WHERE id = ?", (new_val, row["id"]))
-
+    conn.execute(
+        f"UPDATE entries SET {column} = ? WHERE {column} = ?", (name, old_name)
+    )
     if kind == "brand":
         _rename_brand_relations(conn, old_name, name)
 

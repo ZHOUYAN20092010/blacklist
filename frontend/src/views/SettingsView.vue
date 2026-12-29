@@ -81,7 +81,7 @@ function chooseTheme(next: ThemeMode) {
 
 async function clearAll() {
   const ok = await askConfirm(
-    '将删除全部拉黑记录，自定义字典保留。此操作不可撤销，建议先导出备份。',
+    '将删除全部拉黑记录，品牌字典保留。此操作不可撤销，建议先导出备份。',
     { title: '清空全部记录', danger: true, confirmText: '确认清空' },
   )
   if (!ok) return
@@ -148,7 +148,7 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>备份与迁移</h3>
-      <p class="muted">导出包含全部拉黑记录、自定义字典与品牌关联；导入时同名同日期的记录默认跳过，不会重复。</p>
+      <p class="muted">导出包含全部拉黑记录、品牌字典与品牌关联；导入时同名同日期的记录默认跳过，不会重复。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-primary" @click="exportJson">导出 JSON</button>
         <label class="btn btn-ghost" :class="{ 'is-disabled': busy }">
@@ -160,7 +160,7 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>清空记录</h3>
-      <p class="muted">删除所有记录，保留品牌 / 拉黑原因字典与品牌关联。</p>
+      <p class="muted">删除所有记录，保留品牌字典与品牌关联。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-danger" @click="clearAll">清空全部记录</button>
       </div>

@@ -30,7 +30,7 @@ const router = createRouter({
       component: () => import('@/views/EntryEditView.vue'),
       meta: { title: '编辑记录', hideChrome: true, hideTab: true },
     },
-    { path: '/options', name: 'options', component: () => import('@/views/OptionsView.vue'), meta: { title: '自定义字典' } },
+    { path: '/options', name: 'options', component: () => import('@/views/OptionsView.vue'), meta: { title: '品牌字典' } },
     { path: '/stats', name: 'stats', component: () => import('@/views/StatsView.vue'), meta: { title: '统计' } },
     { path: '/settings', name: 'settings', component: () => import('@/views/SettingsView.vue'), meta: { title: '设置' } },
     { path: '/:pathMatch(.*)*', redirect: '/' },

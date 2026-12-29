@@ -39,11 +39,11 @@ CREATE INDEX IF NOT EXISTS idx_entries_brand ON entries(brand);
 CREATE INDEX IF NOT EXISTS idx_entries_active ON entries(active);
 CREATE INDEX IF NOT EXISTS idx_entries_blocked ON entries(blocked_on);
 
--- 自定义字典：品牌 / 拉黑原因（事件随每条记录自由填写，不做成字典）
+-- 自定义字典：只保留品牌（事件、拉黑原因随每条记录自由填写，不做成字典）
 -- (kind, name) 唯一，改名时联动 entries，删除时检查引用数量。
 CREATE TABLE IF NOT EXISTS options (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind       TEXT NOT NULL,                       -- brand | reason
+    kind       TEXT NOT NULL,                       -- brand
     name       TEXT NOT NULL,
     note       TEXT NOT NULL DEFAULT '',
     created_at TEXT NOT NULL DEFAULT '',
@@ -125,23 +125,14 @@ def _drop_image_column(conn: sqlite3.Connection) -> None:
     if "image" in cols:
         conn.execute("ALTER TABLE entries DROP COLUMN image")
 
-# 首次启动写入的示例选项。品牌与事件留空，完全由用户自定义；
-# 拉黑原因给一组常见候选，可增删改。
-DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {
-    "reason": (
-        "味道踩雷",
-        "质量差",
-        "价格虚高",
-        "配料表不干净",
-        "分量缩水",
-        "服务差",
-        "售后差",
-        "临期 / 过期",
-        "包装破损",
-        "重复踩雷",
-        "其他",
-    ),
-}
+
+def _drop_reason_dictionary(conn: sqlite3.Connection) -> None:
+    """1.1.0 起拉黑原因不再做成字典：老库里的原因字典项清掉，原因只存在每条记录里（历史原因按记录汇总）。"""
+    conn.execute("DELETE FROM options WHERE kind = 'reason'")
+
+
+# 首次启动不预置任何示例选项：品牌、拉黑原因都由用户自己输入，字典只保留品牌。
+DEFAULT_OPTIONS: dict[str, tuple[str, ...]] = {}
 
 
 @contextmanager
@@ -177,6 +168,7 @@ def init_db(db_path: str) -> None:
         _drop_legacy_entry_columns(conn)
         _migrate_category_to_event(conn)
         _drop_image_column(conn)
+        _drop_reason_dictionary(conn)
 
         seeded = conn.execute("SELECT value FROM meta WHERE key='defaults_seeded'").fetchone()
         if not seeded:

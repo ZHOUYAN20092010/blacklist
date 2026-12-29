@@ -18,9 +18,10 @@ function buildQuery(params: Record<string, string | number | null | undefined>):
 
 export const useBlacklistStore = defineStore('blacklist', () => {
   const entries = ref<Entry[]>([])
-  const options = ref<OptionsMap>({ brand: [], reason: [] })
+  const options = ref<OptionsMap>({ brand: [] })
   const brandRelations = ref<BrandRelation[]>([])
   const events = ref<{ name: string; count: number }[]>([])
+  const reasons = ref<{ name: string; count: number }[]>([])
   const stats = ref<Stats | null>(null)
   const loading = ref(false)
   const error = ref('')
@@ -76,6 +77,14 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     }
   }
 
+  async function fetchReasons() {
+    try {
+      reasons.value = await api.get<{ name: string; count: number }[]>('/api/reasons')
+    } catch {
+      /* 原因建议失败不阻塞主流程 */
+    }
+  }
+
   async function fetchStats() {
     try {
       stats.value = await api.get<Stats>('/api/stats')
@@ -86,7 +95,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
 
   /** 任何数据变更后同步刷新字典与统计，保证下拉和计数总是最新 */
   async function refreshMeta() {
-    await Promise.all([fetchOptions(), fetchBrandRelations(), fetchEvents(), fetchStats()])
+    await Promise.all([fetchOptions(), fetchBrandRelations(), fetchEvents(), fetchReasons(), fetchStats()])
   }
 
   async function refreshAll() {
@@ -190,6 +199,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     options,
     brandRelations,
     events,
+    reasons,
     stats,
     loading,
     error,
@@ -206,6 +216,7 @@ export const useBlacklistStore = defineStore('blacklist', () => {
     fetchOptions,
     fetchBrandRelations,
     fetchEvents,
+    fetchReasons,
     fetchStats,
     refreshMeta,
     refreshAll,

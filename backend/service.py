@@ -214,12 +214,17 @@ def list_options(cfg: Config) -> dict[str, list[dict[str, Any]]]:
 
 def _check_kind(kind: str) -> None:
     if kind not in repo.OPTION_KINDS:
-        raise ApiError(400, "字典类型必须是 brand / reason")
+        raise ApiError(400, "字典类型必须是 brand")
 
 
 def list_events(cfg: Config) -> list[dict[str, Any]]:
     with db.connect(cfg.db_path) as conn:
         return repo.list_events(conn)
+
+
+def list_reasons(cfg: Config) -> list[dict[str, Any]]:
+    with db.connect(cfg.db_path) as conn:
+        return repo.list_reasons(conn)
 
 
 def _clean_option_name(name: Any) -> str:
@@ -384,7 +389,6 @@ def stats(cfg: Config) -> dict[str, Any]:
         "active": len(active),
         "unblocked": len(entries) - len(active),
         "brand_options": len(options["brand"]),
-        "reason_options": len(options["reason"]),
         "brand_relations": relation_count,
         "by_level": {str(k): v for k, v in by_level.items()},
         "top_reasons": [{"name": k, "count": v} for k, v in top_reasons],

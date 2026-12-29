@@ -32,24 +32,20 @@ async def main() -> None:
         )
         application = app_module.create_app(cfg)
         async with TestClient(TestServer(application)) as client:
-            # 1. 默认字典
+            # 1. 字典只保留品牌，不再预置任何示例选项；拉黑原因不做字典
             res = await client.get("/api/options")
             assert res.status == 200
             options = await res.json()
-            assert "味道踩雷" in [o["name"] for o in options["reason"]]
-            assert options["brand"] == []
-            assert set(options.keys()) == {"brand", "reason"}
-            for kind in ("channel", "category", "event"):
+            assert options == {"brand": []}
+            for kind in ("reason", "channel", "category", "event"):
                 res = await client.post(f"/api/options/{kind}", json={"name": "测试"})
                 assert res.status == 400
 
-            # 2. 自定义品牌 + 原因
+            # 2. 自定义品牌
             res = await client.post("/api/options/brand", json={"name": "某奶制品"})
             assert res.status == 201
             brand_id = (await res.json())["id"]
-            res = await client.post("/api/options/reason", json={"name": "喝完拉肚子"})
-            assert res.status == 201
-            reason_id = (await res.json())["id"]
+            assert await (await client.get("/api/reasons")).json() == []
 
             # 3. 新建记录（品牌选填，品牌和名称至少填一个；有品牌时名称留空默认为「所有」；已删字段提交时忽略）
             res = await client.post("/api/entries", json={})
@@ -120,9 +116,11 @@ async def main() -> None:
             res = await client.patch(f"/api/brand-relations/{rid}", json={"note": "x" * 301})
             assert res.status == 400
 
-            # 4. 筛选：精确匹配原因，不会子串误伤；事件可搜索与汇总
+            # 4. 筛选：精确匹配原因，不会子串误伤；事件 / 原因按记录汇总
             res = await client.get("/api/events")
             assert await res.json() == [{"name": "喝完半小时拉肚子", "count": 1}]
+            res = await client.get("/api/reasons")
+            assert {r["name"]: r["count"] for r in await res.json()} == {"喝完拉肚子": 1, "价格虚高": 1}
             res = await client.get("/api/entries?event=" + "喝完半小时拉肚子")
             assert len(await res.json()) == 1
             res = await client.get("/api/entries?q=半小时")
@@ -134,15 +132,13 @@ async def main() -> None:
             res = await client.get("/api/entries?reason=拉肚子")
             assert len(await res.json()) == 0
 
-            # 5. 字典引用保护 + 改名联动
-            res = await client.delete(f"/api/options/reason/{reason_id}")
-            assert res.status == 409
-            res = await client.patch(
-                f"/api/options/reason/{reason_id}", json={"name": "肠胃不适"}
-            )
-            assert res.status == 200
-            res = await client.get(f"/api/entries/{eid}")
-            assert "肠胃不适" in (await res.json())["reasons"]
+            # 5. 拉黑原因不能做成字典项：任何原因字典操作都会被拒绝
+            res = await client.post("/api/options/reason", json={"name": "肠胃不适"})
+            assert res.status == 400
+            res = await client.patch("/api/options/reason/1", json={"name": "肠胃不适"})
+            assert res.status == 400
+            res = await client.delete("/api/options/reason/1")
+            assert res.status == 400
 
             # 品牌改名联动关联（含重新归一化）
             res = await client.patch(
@@ -176,10 +172,12 @@ async def main() -> None:
             res = await client.get("/api/stats")
             st = await res.json()
             assert st["total"] == 1 and st["active"] == 1
-            assert "肠胃不适" in [r["name"] for r in st["top_reasons"]]
+            assert "喝完拉肚子" in [r["name"] for r in st["top_reasons"]]
+            assert "reason_options" not in st
             res = await client.get("/api/export")
             dump = await res.json()
             assert len(dump["entries"]) == 1 and len(dump["options"]["brand"]) == 2
+            assert set(dump["options"].keys()) == {"brand"}
             assert len(dump["brand_relations"]) == 1
             exported_rel = dump["brand_relations"][0]
             assert {exported_rel["brand_a"], exported_rel["brand_b"]} == {"某奶制品", "某乳业集团"}
@@ -273,7 +271,7 @@ async def main() -> None:
             CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT DEFAULT '');
             INSERT INTO entries(title, brand, category, detail, tags, channel, price, note)
                 VALUES ('草莓酸奶', '某奶制品', '饮品', '喝完不舒服', '乳制品', '电商', '29.9 元', '已退货');
-            INSERT INTO options(kind, name) VALUES ('channel', '电商'), ('category', '饮品');
+            INSERT INTO options(kind, name) VALUES ('channel', '电商'), ('category', '饮品'), ('reason', '味道踩雷');
             """
         )
         conn.commit()
@@ -288,7 +286,7 @@ async def main() -> None:
         assert row["event"] == "饮品"
         assert "经过：喝完不舒服" in row["note"] and "标签：乳制品" in row["note"]
         assert "渠道：电商" in row["note"] and "价格：29.9 元" in row["note"]
-        assert conn.execute("SELECT COUNT(*) FROM options WHERE kind IN ('channel','category')").fetchone()[0] == 0
+        assert conn.execute("SELECT COUNT(*) FROM options WHERE kind IN ('channel','category','reason')").fetchone()[0] == 0
         conn.close()
 
     print("ALL API TESTS PASSED")

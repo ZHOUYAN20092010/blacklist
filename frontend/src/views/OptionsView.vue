@@ -3,15 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
-import { OPTION_TABS } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
-import type { BrandRelation, OptionItem, OptionKind } from '@/types'
+import type { BrandRelation, OptionItem } from '@/types'
 import { askConfirm } from '@/utils/confirm'
 
 const store = useBlacklistStore()
 const { options, brandRelations } = storeToRefs(store)
 
-const activeTab = ref<OptionKind>('brand')
 const newName = ref('')
 const editingId = ref<number | null>(null)
 const editingName = ref('')
@@ -24,8 +22,7 @@ const relTo = ref('')
 const relNote = ref('')
 const relError = ref('')
 
-const current = computed(() => options.value[activeTab.value] ?? [])
-const tabMeta = computed(() => OPTION_TABS.find((t) => t.kind === activeTab.value)!)
+const current = computed(() => options.value.brand)
 
 onMounted(() => void store.refreshMeta())
 
@@ -34,18 +31,12 @@ function showToast(msg: string) {
   setTimeout(() => (toast.value = ''), 2200)
 }
 
-function switchTab(kind: OptionKind) {
-  activeTab.value = kind
-  editingId.value = null
-  error.value = ''
-}
-
 async function add() {
   const name = newName.value.trim()
   if (!name) return
   error.value = ''
   try {
-    await store.createOption(activeTab.value, name)
+    await store.createOption('brand', name)
     newName.value = ''
     showToast(`已添加「${name}」`)
   } catch (err) {
@@ -64,7 +55,7 @@ async function saveEdit(item: OptionItem) {
   if (!name) return
   error.value = ''
   try {
-    await store.updateOption(activeTab.value, item.id, name)
+    await store.updateOption('brand', item.id, name)
     editingId.value = null
     showToast('已改名，关联记录同步更新')
   } catch (err) {
@@ -81,7 +72,7 @@ async function remove(item: OptionItem) {
   })
   if (!ok) return
   try {
-    await store.deleteOption(activeTab.value, item.id)
+    await store.deleteOption('brand', item.id)
     showToast('已删除')
   } catch (err) {
     error.value = err instanceof Error ? err.message : '删除失败'
@@ -155,30 +146,16 @@ async function removeRelation(item: BrandRelation) {
     </div>
 
     <section class="hero">
-      <p class="page-kicker">CUSTOM DICTIONARY</p>
-      <h1 class="hero-title">自定义字典</h1>
-      <p class="hero-sub">品牌与拉黑原因字典。</p>
+      <p class="page-kicker">BRAND DICTIONARY</p>
+      <h1 class="hero-title">品牌字典</h1>
+      <p class="hero-sub">品牌在这里统一管理；拉黑原因不做字典，新建 / 编辑记录时随手添加，历史原因会自动提示。</p>
     </section>
-
-    <div class="filter-scroll">
-      <button
-        v-for="t in OPTION_TABS"
-        :key="t.kind"
-        type="button"
-        class="chip"
-        :class="{ 'is-active': activeTab === t.kind }"
-        @click="switchTab(t.kind)"
-      >
-        {{ t.label }}
-        <span class="chip-count">{{ options[t.kind].length }}</span>
-      </button>
-    </div>
 
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>
 
     <section class="card option-card">
       <div class="option-card-head">
-        <h3>{{ tabMeta.label }}</h3>
+        <h3>品牌</h3>
         <span class="muted">{{ current.length }} 项</span>
       </div>
 
@@ -187,14 +164,14 @@ async function removeRelation(item: BrandRelation) {
           v-model="newName"
           class="input"
           maxlength="60"
-          :placeholder="tabMeta.placeholder"
+          placeholder="名称"
           @keydown.enter.prevent="add"
         />
         <button type="button" class="btn btn-primary" @click="add">添加</button>
       </div>
 
       <div v-if="!current.length" class="option-empty">
-        还没有{{ tabMeta.label }}
+        还没有品牌
       </div>
       <div v-else class="option-list">
         <div
@@ -228,7 +205,7 @@ async function removeRelation(item: BrandRelation) {
       </div>
     </section>
 
-    <section v-if="activeTab === 'brand'" class="card option-card">
+    <section class="card option-card">
       <div class="option-card-head">
         <h3>品牌关联</h3>
         <span class="muted">{{ brandRelations.length }} 组</span>
