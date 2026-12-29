@@ -16,13 +16,14 @@ const active = computed(() => (route.path.startsWith('/entry/') ? '/' : route.pa
 </script>
 
 <template>
-  <nav class="tabbar" aria-label="主导航">
+  <nav class="tabbar glass" aria-label="主导航">
     <RouterLink
       v-for="tab in tabs"
       :key="tab.to"
       :to="tab.to"
       class="tab"
       :class="{ 'is-active': active === tab.to }"
+      :aria-current="active === tab.to ? 'page' : undefined"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path :d="tab.icon" /></svg>
       <span>{{ tab.label }}</span>

@@ -30,11 +30,11 @@ const activeNav = computed(() => {
   return path
 })
 
-const statuses: { key: ActiveFilter; label: string; count: number | string }[] = [
+const statuses = computed<{ key: ActiveFilter; label: string; count: number | string }[]>(() => [
   { key: 'all', label: '全部', count: stats.value?.total ?? '—' },
   { key: '1', label: '拉黑中', count: stats.value?.active ?? '—' },
   { key: '0', label: '已解封', count: stats.value?.unblocked ?? '—' },
-]
+])
 
 const usedReasons = computed(() =>
   options.value.reason.filter((o) => o.count > 0).slice(0, 10),
@@ -60,10 +60,10 @@ async function pickReason(name: string) {
 </script>
 
 <template>
-  <aside class="app-side" :class="{ 'is-open': open }" aria-label="侧栏导航">
+  <aside class="app-side glass" :class="{ 'is-open': open }" aria-label="侧栏导航">
     <div class="side-head">
       <RouterLink to="/" class="side-brand">
-        避雷本
+        BuList
         <small>记踩雷 · 不重蹈</small>
       </RouterLink>
       <button class="side-close" type="button" aria-label="收起侧栏" @click="emit('close')">

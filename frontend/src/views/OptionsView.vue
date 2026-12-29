@@ -299,7 +299,7 @@ async function removeRelation(item: BrandRelation) {
     </section>
 
     <Transition name="mask">
-      <div v-if="toast" class="toast">{{ toast }}</div>
+      <div v-if="toast" class="toast glass" role="status" aria-live="polite">{{ toast }}</div>
     </Transition>
   </div>
 </template>

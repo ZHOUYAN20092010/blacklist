@@ -3,12 +3,24 @@ import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import { useBlacklistStore } from '@/stores/blacklist'
+import {
+  getStyle,
+  getTheme,
+  setStyle,
+  setTheme,
+  STYLE_OPTIONS,
+  THEME_OPTIONS,
+  type StyleMode,
+  type ThemeMode,
+} from '@/utils/appearance'
 import { askConfirm } from '@/utils/confirm'
 
 const store = useBlacklistStore()
 const error = ref('')
 const toast = ref('')
 const busy = ref(false)
+const style = ref<StyleMode>(getStyle())
+const theme = ref<ThemeMode>(getTheme())
 
 onMounted(() => void store.refreshMeta())
 
@@ -53,6 +65,20 @@ async function importJson(event: Event) {
   }
 }
 
+function chooseStyle(next: StyleMode) {
+  style.value = next
+  setStyle(next)
+  const label = STYLE_OPTIONS.find((o) => o.value === next)?.label ?? next
+  showToast(`已切换为「${label}」`)
+}
+
+function chooseTheme(next: ThemeMode) {
+  theme.value = next
+  setTheme(next)
+  const label = THEME_OPTIONS.find((o) => o.value === next)?.label ?? next
+  showToast(`已切换为「${label}」主题`)
+}
+
 async function clearAll() {
   const ok = await askConfirm(
     '将删除全部拉黑记录，自定义字典保留。此操作不可撤销，建议先导出备份。',
@@ -75,12 +101,50 @@ async function clearAll() {
     </div>
 
     <section class="hero">
-      <p class="page-kicker">DATA & SETTINGS</p>
-      <h1 class="hero-title">数据设置</h1>
-      <p class="hero-sub">数据存在本机 SQLite 里，导出一份 JSON 就能随时备份或迁移。</p>
+      <p class="page-kicker">APPEARANCE & DATA</p>
+      <h1 class="hero-title">偏好与数据</h1>
+      <p class="hero-sub">外观风格与深浅主题随时可切换；数据存在本机 SQLite 里，导出一份 JSON 就能备份或迁移。</p>
     </section>
 
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>
+
+    <section class="card setting-card">
+      <h3>外观风格</h3>
+      <p class="muted">默认采用 UBNT 控制台风格（无毛玻璃）；Liquid Glass 作为可选项，按需开启。</p>
+      <div class="appearance-group" role="group" aria-label="外观风格">
+        <button
+          v-for="item in STYLE_OPTIONS"
+          :key="item.value"
+          type="button"
+          class="appearance-option"
+          :class="{ 'is-active': style === item.value }"
+          :aria-pressed="style === item.value"
+          @click="chooseStyle(item.value)"
+        >
+          <span style="display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap">
+            <strong>{{ item.label }}</strong>
+            <span v-if="item.badge" class="appearance-tag">{{ item.badge }}</span>
+          </span>
+          <small>{{ item.desc }}</small>
+        </button>
+      </div>
+      <div class="setting-actions" style="align-items: center; margin-top: 2px">
+        <span class="field-label">深浅主题</span>
+        <div class="theme-row" role="group" aria-label="深浅主题">
+          <button
+            v-for="item in THEME_OPTIONS"
+            :key="item.value"
+            type="button"
+            class="chip"
+            :class="{ 'is-active': theme === item.value }"
+            :aria-pressed="theme === item.value"
+            @click="chooseTheme(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+      </div>
+    </section>
 
     <section class="card setting-card">
       <h3>备份与迁移</h3>
@@ -103,7 +167,7 @@ async function clearAll() {
     </section>
 
     <section class="card setting-card">
-      <h3>关于避雷本</h3>
+      <h3>关于BuList</h3>
       <p class="muted">
         记录踩雷商品与品牌，自定义拉黑原因与等级，支持解封、重新拉黑与统计。<br />
         Home Assistant 加载项模式下数据位于 /data/blacklist.db；直连模式位于 backend/data/blacklist.db。
@@ -111,7 +175,7 @@ async function clearAll() {
     </section>
 
     <Transition name="mask">
-      <div v-if="toast" class="toast">{{ toast }}</div>
+      <div v-if="toast" class="toast glass" role="status" aria-live="polite">{{ toast }}</div>
     </Transition>
   </div>
 </template>

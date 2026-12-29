@@ -5,28 +5,41 @@
     <!-- 资源相对路径靠这个 base 解析；HA ingress 下由后端按 X-Ingress-Path 替换 -->
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#fffaf7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#120e0d" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#F5F6F8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101010" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="./icon.svg" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <title>避雷本 · 拉黑记录</title>
+    <title>BuList · 拉黑记录</title>
     <script>
-      // 嵌进 Home Assistant 仪表盘时：?embed=1 紧凑布局；?theme=dark|light 强制主题
+      // 首屏同步外观，避免闪烁：
+      // ?style=ubnt|apple|glass 临时指定风格；?theme=dark|light 覆写主题；?embed=1 紧凑布局
       (function () {
         var root = document.documentElement
         var params = new URLSearchParams(location.search)
         var embed = params.get('embed')
-        var theme = params.get('theme')
+        var themeParam = params.get('theme')
+        var styleParam = params.get('style')
+        var styles = ['ubnt', 'apple', 'glass']
+        var style = 'ubnt'
+        var theme = 'system'
         try {
           if (embed === '1' || embed === 'true') sessionStorage.setItem('blacklist:embed', '1')
           if (embed === '0') sessionStorage.removeItem('blacklist:embed')
-          if (theme === 'dark' || theme === 'light') sessionStorage.setItem('blacklist:theme', theme)
-          else theme = sessionStorage.getItem('blacklist:theme') || ''
+          var savedStyle = localStorage.getItem('blacklist:style')
+          style = styles.indexOf(styleParam) >= 0 ? styleParam
+            : styles.indexOf(savedStyle) >= 0 ? savedStyle : 'ubnt'
+          var savedTheme = localStorage.getItem('blacklist:theme')
+          if (themeParam === 'dark' || themeParam === 'light') {
+            theme = themeParam
+            localStorage.setItem('blacklist:theme', theme)
+          } else {
+            theme = savedTheme === 'dark' || savedTheme === 'light' ? savedTheme : 'system'
+          }
           if (embed !== '1' && embed !== 'true' && sessionStorage.getItem('blacklist:embed') === '1') {
             embed = '1'
           }
         } catch (err) {
-          /* 隐私模式下 sessionStorage 不可用，忽略 */
+          /* 隐私模式下存储不可用，忽略 */
         }
         // 首屏渲染前就标记嵌入态：HA 面板 / iframe 卡片里外层已让开状态栏，
         // iOS 却仍会把 env(safe-area-inset-top) 报成刘海高度，导致顶部多出一大块空白。
@@ -34,6 +47,7 @@
           root.classList.add('is-embedded')
         }
         if (embed === '1' || embed === 'true') root.dataset.embed = '1'
+        root.dataset.style = style
         if (theme === 'dark' || theme === 'light') root.dataset.theme = theme
       })()
     </script>

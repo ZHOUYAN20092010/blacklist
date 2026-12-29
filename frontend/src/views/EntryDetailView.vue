@@ -89,7 +89,7 @@ async function remove() {
             <div class="entry-origin">
               <span class="level-badge" :class="level.tone">{{ level.label }} · {{ level.short }}</span>
               <span v-if="entry.rating" class="rating-row" style="margin: 0">
-                <span v-for="i in 5" :key="i" class="rating-star" :class="{ 'is-on': i <= entry.rating }">★</span>
+                <span v-for="i in 5" :key="i" class="rating-star" :class="{ 'is-on': i <= entry.rating }" aria-hidden="true">★</span>
                 <span class="rating-label">踩雷指数</span>
               </span>
             </div>

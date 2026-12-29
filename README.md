@@ -1,4 +1,4 @@
-# 避雷本 · 拉黑记录
+# BuList · 拉黑记录
 
 记录踩雷的商品、店铺或品牌，自定义品牌、拉黑原因与等级，支持品牌关联备注、解封 / 重新拉黑、统计与 JSON 备份。
 沿用本系列项目的同一套架构：**Vue 3 + TypeScript + Pinia + Vite** 前端、**aiohttp + SQLite** 后端、**Home Assistant 加载项**（ingress 面板）形态。
@@ -11,6 +11,7 @@
 - **筛选与状态**：关键词搜索、按品牌 / 事件 / 原因 / 等级 / 状态筛选、多种排序；支持「解封」与「重新拉黑」，历史记录保留。
 - **统计**：总数、拉黑中 / 已解封、等级分布、高频原因、高频品牌、近 6 个月新增。
 - **数据备份**：一键导出全部记录、自定义字典与品牌关联为 JSON，导入时默认跳过同名同日期记录与已有关联（不覆盖），可切换 `import_overwrite: true` 覆盖记录。
+- **外观风格**：默认 UBNT 控制台风格（冷中性、1px 结构线、紧凑密度，无毛玻璃），可切换 Apple 简约实体风格；Liquid Glass 毛玻璃作为可选项按需开启。深浅主题支持跟随系统 / 浅色 / 深色，设置页可随时切换并记忆；也支持 URL 参数 `?style=ubnt|apple|glass`、`?theme=dark|light` 临时指定。
 - **适配 Home Assistant**：支持 ingress 前缀、iframe 嵌入与深浅主题；也可独立直连运行。
 
 ## 目录结构
@@ -76,7 +77,7 @@ python scripts/test_api.py
 
 两种方式，与屯屯鼠 / 食记一致：
 
-1. **加载项仓库方式**：把本项目推送到 GitHub（仓库地址见 `repository.yaml`），在 HA 里 `设置 → 加载项 → 加载项商店 → 右上角 ⋮ → 仓库` 添加该仓库，安装「避雷本 · 拉黑记录」。
+1. **加载项仓库方式**：把本项目推送到 GitHub（仓库地址见 `repository.yaml`），在 HA 里 `设置 → 加载项 → 加载项商店 → 右上角 ⋮ → 仓库` 添加该仓库，安装「BuList · 拉黑记录」。
 2. **本地加载项方式**：执行 `bash scripts/pack-addon.sh`，把 `.build/addon` 里的内容拷到 HA 的 `/addons/blacklist_notes/`，再在 HA 里安装。
 
 安装后如果侧栏没出现入口，到加载项详情页手动打开「在侧边栏显示」（新版 Supervisor 有时会忽略 `ingress_panel`）。直连入口为 `http://<HA-IP>:8104`。
@@ -110,4 +111,4 @@ HA 加载项模式下数据位于 `/data/blacklist.db`；升级加载项不会�
 | 食记（cook） | 8101 |
 | 我的奋斗（bigger） | 8102 |
 | 我的衣橱（wardrobe） | 8103 |
-| **避雷本（blacklist）** | **8104** |
+| **BuList（blacklist）** | **8104** |

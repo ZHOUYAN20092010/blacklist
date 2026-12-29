@@ -11,7 +11,7 @@ const router = createRouter({
   // ingress 面板下页面前缀是 /api/hassio_ingress/<token>，路由 base 必须跟着走
   history: createWebHistory(INGRESS_PREFIX || '/'),
   routes: [
-    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { title: '避雷本' } },
+    { path: '/', name: 'home', component: () => import('@/views/HomeView.vue'), meta: { title: 'BuList' } },
     {
       path: '/entry/new',
       name: 'entry-new',
@@ -40,7 +40,7 @@ const router = createRouter({
 
 router.afterEach((to) => {
   const title = to.meta.title as string | undefined
-  document.title = title ? `${title} · 避雷本` : '避雷本 · 拉黑记录'
+  document.title = title ? `${title} · BuList` : 'BuList · 拉黑记录'
 })
 
 export default router

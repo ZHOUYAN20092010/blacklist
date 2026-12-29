@@ -38,7 +38,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     <SideBar v-if="showTab" :open="sideOpen" @close="closeSide" />
 
     <div class="app-col">
-      <header v-if="showChrome" class="topbar">
+      <header v-if="showChrome" class="topbar glass">
         <div class="topbar-left">
           <button
             v-if="showTab"
@@ -51,7 +51,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
               <path d="M4 6.5h16M4 12h16M4 17.5h10" />
             </svg>
           </button>
-          <RouterLink to="/" class="brand">避雷本</RouterLink>
+          <RouterLink to="/" class="brand">BuList</RouterLink>
         </div>
         <span class="brand-hint">记踩雷 · 不重蹈</span>
       </header>

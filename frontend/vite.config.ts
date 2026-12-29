@@ -7,6 +7,7 @@ export default defineConfig({
   // 资源用相对路径，配合 index.html 里的 <base href="/">：
   // 同一份产物同时跑在根路径直连与 /api/hassio_ingress/<token>/ 下。
   base: './',
+  build: { cssTarget: ['chrome87', 'safari14'] },
   plugins: [vue()],
   resolve: {
     alias: {

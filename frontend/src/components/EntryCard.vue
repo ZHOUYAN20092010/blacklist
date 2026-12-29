@@ -43,7 +43,7 @@ const relations = computed(() => relationsFor(store.brandRelations, props.entry.
         </div>
 
         <div v-if="entry.rating > 0" class="rating-row" :aria-label="`踩雷指数 ${entry.rating} 星`">
-          <span class="rating-star" :class="{ 'is-on': i <= entry.rating }" v-for="i in 5" :key="i">★</span>
+          <span class="rating-star" :class="{ 'is-on': i <= entry.rating }" v-for="i in 5" :key="i" aria-hidden="true">★</span>
           <span class="rating-label">踩雷指数</span>
         </div>
       </div>

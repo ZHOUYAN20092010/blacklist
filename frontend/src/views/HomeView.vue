@@ -54,8 +54,8 @@ async function toggleEntry(entry: Entry) {
 <template>
   <div class="page">
     <section class="hero">
-      <p class="page-kicker">BLACKLIST NOTEBOOK</p>
-      <h1 class="hero-title">避雷本</h1>
+      <p class="page-kicker">BULIST</p>
+      <h1 class="hero-title">BuList</h1>
       <p class="hero-sub">踩过的坑记下来，下次别再买重样。</p>
     </section>
 
@@ -81,14 +81,14 @@ async function toggleEntry(entry: Entry) {
     <section class="card filters">
       <div class="search-box">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-        <input v-model="q" class="input" type="search" placeholder="搜索" />
+        <input v-model="q" class="input" type="search" placeholder="搜索" aria-label="搜索拉黑记录" />
       </div>
 
       <div class="filter-row">
         <div class="seg" role="group" aria-label="拉黑状态">
-          <button type="button" :class="{ 'is-active': active === 'all' }" @click="active = 'all'">全部</button>
-          <button type="button" :class="{ 'is-active': active === '1' }" @click="active = '1'">拉黑中</button>
-          <button type="button" :class="{ 'is-active': active === '0' }" @click="active = '0'">已解封</button>
+          <button type="button" :class="{ 'is-active': active === 'all' }" :aria-pressed="active === 'all'" @click="active = 'all'">全部</button>
+          <button type="button" :class="{ 'is-active': active === '1' }" :aria-pressed="active === '1'" @click="active = '1'">拉黑中</button>
+          <button type="button" :class="{ 'is-active': active === '0' }" :aria-pressed="active === '0'" @click="active = '0'">已解封</button>
         </div>
         <select v-model="brand" class="select" aria-label="按品牌筛选">
           <option value="">全部品牌</option>
@@ -132,7 +132,7 @@ async function toggleEntry(entry: Entry) {
     </div>
 
     <Transition name="mask">
-      <div v-if="toast" class="toast">{{ toast }}</div>
+      <div v-if="toast" class="toast glass" role="status" aria-live="polite">{{ toast }}</div>
     </Transition>
   </div>
 </template>

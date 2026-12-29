@@ -56,7 +56,7 @@ const maxLevel = computed(() =>
       <section class="card">
         <h3 style="margin-bottom: 12px">拉黑等级分布</h3>
         <div class="bar-list">
-          <div v-for="l in LEVELS" :key="l.value" class="bar-row">
+          <div v-for="l in LEVELS" :key="l.value" class="bar-row" :class="`is-level-${l.value}`">
             <div class="bar-head"><span>{{ l.label }} · {{ l.short }}</span><span>{{ stats.by_level[String(l.value)] ?? 0 }}</span></div>
             <div class="bar-track">
               <div class="bar-fill" :style="{ width: `${((stats.by_level[String(l.value)] ?? 0) / maxLevel) * 100}%` }"></div>

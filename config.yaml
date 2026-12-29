@@ -1,5 +1,5 @@
-name: 避雷本 · 拉黑记录
-version: "0.1.7"
+name: BuList · 拉黑记录
+version: "1.0.0"
 slug: blacklist_notes
 description: 按品牌记录拉黑事件与原因，支持品牌关联备注、自定义品牌与原因字典（Vue 3 + aiohttp + SQLite），可在侧栏直接打开
 arch:
@@ -34,4 +34,4 @@ ingress_port: 8104
 ingress_panel: true
 # 新版 Supervisor 可能忽略 ingress_panel，装完需在加载项详情页手动打开「在侧边栏显示」
 panel_icon: mdi:shield-alert-outline
-panel_title: 避雷本
+panel_title: BuList
