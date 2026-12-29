@@ -13,7 +13,7 @@ import { askConfirm } from '@/utils/confirm'
 const route = useRoute()
 const router = useRouter()
 const store = useBlacklistStore()
-const { options, events, reasons, brandRelations } = storeToRefs(store)
+const { options, brandRelations } = storeToRefs(store)
 
 const isEdit = computed(() => route.name === 'entry-edit')
 const entryId = computed(() => (isEdit.value ? Number(route.params.id) : 0))
@@ -29,30 +29,20 @@ const selectedReasons = ref<string[]>([])
 const saving = ref(false)
 const error = ref('')
 
-// 事件：新建记录时不沿用历史事件，事件区从空白开始、本次添加的才展示；
-// 编辑已有记录时才列出历史事件供直接点选（单条记录一个事件）。
+// 事件：只展示本条记录自己的事件（新建时不沿用历史，编辑时也不混入库里其他记录的事件）。
 const eventChoices = computed(() => {
   const current = event.value.trim()
-  if (!isEdit.value) return current ? [{ name: current, count: 0 }] : []
-  const list = [...events.value]
-  if (current && !list.some((e) => e.name === current)) list.unshift({ name: current, count: 0 })
-  return list
+  return current ? [{ name: current, count: 0 }] : []
 })
 
 function pickEvent(name: string) {
   event.value = event.value === name ? '' : name
 }
 
-// 拉黑原因：不做字典，随每条记录自由添加（可多选）；
-// 新建时从空白开始，只有编辑已有记录时才列出历史原因供直接点选。
-const reasonChoices = computed(() => {
-  if (!isEdit.value) return selectedReasons.value.map((name) => ({ name, count: 0 }))
-  const list = [...reasons.value]
-  for (const name of selectedReasons.value) {
-    if (!list.some((r) => r.name === name)) list.push({ name, count: 0 })
-  }
-  return list
-})
+// 拉黑原因：不做字典，随每条记录自由添加（可多选）；只展示本条记录自己的原因。
+const reasonChoices = computed(() =>
+  selectedReasons.value.map((name) => ({ name, count: 0 })),
+)
 
 function toggleReason(name: string) {
   const idx = selectedReasons.value.indexOf(name)
@@ -125,8 +115,6 @@ const relatedBrandOptions = computed(() => {
 
 onMounted(async () => {
   await Promise.all([store.fetchOptions(), store.fetchBrandRelations()])
-  void store.fetchEvents()
-  void store.fetchReasons()
   if (!isEdit.value) return
   try {
     const item = await api.get<Entry>(`/api/entries/${entryId.value}`)
@@ -364,8 +352,8 @@ async function submit() {
             </button>
             <button type="button" class="chip chip-add" aria-label="添加新事件" @click="startNewEvent">＋</button>
           </div>
-          <span v-if="!isEdit && !eventChoices.length && !addingEvent" class="muted" style="font-size: 13px">
-            新建记录不沿用以前的事件，点 ＋ 添加本次事件
+          <span v-if="!eventChoices.length && !addingEvent" class="muted" style="font-size: 13px">
+            点 ＋ 添加本条记录的事件
           </span>
           <div v-if="addingEvent" class="input-row" style="margin-top: 4px">
             <input
@@ -405,8 +393,8 @@ async function submit() {
             </button>
             <button type="button" class="chip chip-add" aria-label="添加新原因" @click="startNewReason">＋</button>
           </div>
-          <span v-if="!isEdit && !reasonChoices.length && !addingReason" class="muted" style="font-size: 13px">
-            新建记录不沿用以前的拉黑原因，点 ＋ 添加本次原因，可多选
+          <span v-if="!reasonChoices.length && !addingReason" class="muted" style="font-size: 13px">
+            点 ＋ 添加本条记录的拉黑原因，可多选
           </span>
           <div v-if="addingReason" class="input-row" style="margin-top: 4px">
             <input
