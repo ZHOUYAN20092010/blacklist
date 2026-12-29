@@ -197,6 +197,25 @@ async function removeRelation(rel: BrandRelation & { other: string }) {
   }
 }
 
+async function removeEntry() {
+  const ok = await askConfirm(`确定删除「${title.value.trim() || brand.value.trim()}」吗？此操作不可撤销。`, {
+    title: '删除记录',
+    danger: true,
+    confirmText: '删除',
+  })
+  if (!ok) return
+  saving.value = true
+  error.value = ''
+  try {
+    await store.deleteEntry(entryId.value)
+    await router.push('/')
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : '删除失败'
+  } finally {
+    saving.value = false
+  }
+}
+
 async function submit() {
   const brandName = brand.value.trim()
   const titleName = title.value.trim()
@@ -217,19 +236,16 @@ async function submit() {
       note: note.value.trim(),
       reasons: selectedReasons.value,
     }
-    let id: number
     if (isEdit.value) {
       await store.updateEntry(entryId.value, payload)
-      id = entryId.value
     } else {
-      const created = await store.createEntry(payload)
-      id = created.id
+      await store.createEntry(payload)
     }
     // 新品牌自动加入品牌字典（拉黑原因不做字典）
     await ensureBrandOption(brand.value.trim())
     // 新建成功后清空表单，避免下一条还带着这次填的事件等内容
     if (!isEdit.value) resetForm()
-    await router.push(`/entry/${id}`)
+    await router.push('/')
   } catch (err) {
     error.value = err instanceof Error ? err.message : '保存失败'
   } finally {
@@ -241,7 +257,7 @@ async function submit() {
 <template>
   <div class="form-page">
     <div class="subhead">
-      <RouterLink :to="isEdit ? `/entry/${entryId}` : '/'" class="back-link">
+      <RouterLink to="/" class="back-link">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         返回
       </RouterLink>
@@ -463,6 +479,16 @@ async function submit() {
       </div>
 
       <div class="form-footer">
+        <button
+          v-if="isEdit"
+          type="button"
+          class="btn btn-danger"
+          style="margin-right: auto"
+          :disabled="saving"
+          @click="removeEntry"
+        >
+          删除
+        </button>
         <button type="submit" class="btn btn-primary" :disabled="saving">
           {{ saving ? '保存中…' : isEdit ? '保存修改' : '记下来' }}
         </button>

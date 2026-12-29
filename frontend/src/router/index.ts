@@ -19,10 +19,9 @@ const router = createRouter({
       meta: { title: '记一条拉黑', hideChrome: true, hideTab: true },
     },
     {
+      // 旧详情页已合并进编辑页：点记录直接进编辑，旧链接也跳到编辑
       path: '/entry/:id',
-      name: 'entry-detail',
-      component: () => import('@/views/EntryDetailView.vue'),
-      meta: { title: '记录详情', hideChrome: true, hideTab: true },
+      redirect: (to) => `/entry/${to.params.id}/edit`,
     },
     {
       path: '/entry/:id/edit',
