@@ -18,7 +18,7 @@ export interface Entry {
   event: string
   reasons: string
   level: number // 1 谨慎不推荐 / 2 踩雷别买 / 3 永久拉黑
-  rating: number // 0-5 踩雷星级
+  rating: number // 0-5 踩雷星级，支持 0.5 半星
   blocked_on: string
   active: boolean
   unblocked_on: string

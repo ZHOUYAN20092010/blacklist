@@ -64,6 +64,30 @@ function onDocPointerDown(ev: PointerEvent) {
 
 onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocPointerDown))
 
+/** 第 i 颗星的填充比例：1 满星 / 0.5 半星 / 0 空 */
+function starFill(i: number): number {
+  if (rating.value >= i) return 1
+  if (rating.value >= i - 0.5) return 0.5
+  return 0
+}
+
+/** 单击星星：点当前满星 → 半星，再点同一位置半星 → 清零，其它情况 → 该星满星 */
+function onStarClick(i: number, ev: MouseEvent) {
+  if (ev.detail > 1) {
+    // 双击的第二下直接落到半星，避免先闪一下清零
+    rating.value = i - 0.5
+    return
+  }
+  if (rating.value === i) rating.value = i - 0.5
+  else if (rating.value === i - 0.5) rating.value = 0
+  else rating.value = i
+}
+
+/** 双击星星 → 该星半星（例如已选 4 星，双击/再点第 4 颗 → 3.5 星） */
+function setHalfStar(i: number) {
+  rating.value = i - 0.5
+}
+
 // 事件：只展示本条记录自己的事件（新建时不沿用历史，编辑时也不混入库里其他记录的事件）。
 const eventChoices = computed(() => {
   const current = event.value.trim()
@@ -503,11 +527,16 @@ async function submit() {
               :key="i"
               type="button"
               class="rating-star-btn"
-              :class="{ 'is-on': i <= rating }"
-              :aria-label="`${i} 星`"
-              @click="rating = rating === i ? 0 : i"
+              :class="{ 'is-on': starFill(i) >= 0.5, 'is-half': starFill(i) === 0.5 }"
+              :aria-label="`${i} 星，双击设为 ${i - 0.5} 星`"
+              :title="`单击 ${i} 星，双击 ${i - 0.5} 星`"
+              @click="onStarClick(i, $event)"
+              @dblclick="setHalfStar(i)"
             >
-              ★
+              <span class="star-stack" aria-hidden="true">
+                <span class="star-empty">★</span>
+                <span class="star-filled" :style="{ width: starFill(i) * 100 + '%' }">★</span>
+              </span>
             </button>
           </div>
         </div>

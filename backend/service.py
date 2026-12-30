@@ -23,7 +23,6 @@ _TEXT_FIELDS: dict[str, int] = {
 }
 _INT_FIELDS: dict[str, tuple[int, int]] = {
     "level": (1, 3),
-    "rating": (0, 5),
     "active": (0, 1),
 }
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -56,6 +55,23 @@ def _clean_names(value: Any, label: str, max_len: int = 60, limit: int = 20) -> 
     if len(out) > limit:
         raise ApiError(400, f"{label}最多 {limit} 项")
     return ",".join(out)
+
+
+def _clean_rating(value: Any) -> int | float:
+    """踩雷指数：0-5 星，支持 0.5 半星；整数存整数，半星存 0.5 小数。"""
+    if isinstance(value, bool):
+        raise ApiError(400, "rating 必须是数字")
+    try:
+        num = float(value)
+    except (TypeError, ValueError):
+        raise ApiError(400, "rating 必须是数字") from None
+    if num != num or num < 0 or num > 5:
+        raise ApiError(400, "rating 应在 0 到 5 之间")
+    doubled = num * 2
+    if abs(doubled - round(doubled)) > 1e-9:
+        raise ApiError(400, "rating 只能以 0.5 为步进")
+    num = round(doubled) / 2
+    return int(num) if num == int(num) else num
 
 
 def _clean_date(value: Any, label: str) -> str:
@@ -107,6 +123,9 @@ def _clean_entry_payload(payload: Any, *, creating: bool) -> dict[str, Any]:
         if not low <= num <= high:
             raise ApiError(400, f"{field}应在 {low} 到 {high} 之间")
         data[field] = num
+
+    if "rating" in payload:
+        data["rating"] = _clean_rating(payload["rating"])
 
     if creating:
         if not data.get("brand") and not data.get("title"):

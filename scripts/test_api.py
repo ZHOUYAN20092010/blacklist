@@ -80,6 +80,21 @@ async def main() -> None:
             for removed in ("detail", "tags", "channel", "price", "category", "image"):
                 assert removed not in entry
 
+            # 3.1 踩雷指数支持 0.5 半星，非法值被拒绝
+            res = await client.post("/api/entries", json={"title": "半星测试", "rating": 3.5})
+            assert res.status == 201, await res.text()
+            half = await res.json()
+            assert half["rating"] == 3.5
+            res = await client.patch(f"/api/entries/{half['id']}", json={"rating": 4.5})
+            assert res.status == 200 and (await res.json())["rating"] == 4.5
+            res = await client.patch(f"/api/entries/{half['id']}", json={"rating": 4})
+            assert res.status == 200 and (await res.json())["rating"] == 4
+            for bad in (3.3, 5.5, -0.5, "abc"):
+                res = await client.patch(f"/api/entries/{half['id']}", json={"rating": bad})
+                assert res.status == 400, (bad, await res.text())
+            res = await client.delete(f"/api/entries/{half['id']}")
+            assert res.status == 204
+
             # 3.5 品牌关联：创建 / 自动补品牌 / 去重 / 备注
             res = await client.get("/api/brand-relations")
             assert await res.json() == []

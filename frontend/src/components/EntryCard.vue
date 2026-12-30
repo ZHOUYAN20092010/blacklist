@@ -15,6 +15,14 @@ const store = useBlacklistStore()
 const level = computed(() => levelInfo(props.entry.level))
 const relations = computed(() => relationsFor(store.brandRelations, props.entry.brand))
 
+/** 第 i 颗星的填充比例：1 满星 / 0.5 半星 / 0 空 */
+function starFill(i: number): number {
+  const r = Number(props.entry.rating) || 0
+  if (r >= i) return 1
+  if (r >= i - 0.5) return 0.5
+  return 0
+}
+
 /** 点击卡片任意位置（右侧按钮除外）直接进入编辑页 */
 function openEdit() {
   void router.push(`/entry/${props.entry.id}/edit`)
@@ -41,14 +49,18 @@ function openEdit() {
       <div class="entry-traits">
         <span class="level-badge" :class="level.tone">{{ level.label }}</span>
         <span v-if="entry.rating > 0" class="rating-row" :aria-label="`踩雷指数 ${entry.rating} 星`">
-          <span class="rating-star" :class="{ 'is-on': i <= entry.rating }" v-for="i in 5" :key="i" aria-hidden="true">★</span>
+          <span v-for="i in 5" :key="i" class="rating-star" aria-hidden="true">
+            <span class="star-stack">
+              <span class="star-empty">★</span>
+              <span class="star-filled" :style="{ width: starFill(i) * 100 + '%' }">★</span>
+            </span>
+          </span>
           <span class="rating-label">踩雷指数</span>
         </span>
       </div>
 
-      <p v-if="entry.event" class="entry-event">{{ entry.event }}</p>
-
-      <div v-if="relations.length" class="entry-relations">
+      <!-- 列表卡片不展示事件；关联行固定占位，保证所有卡片高度一致 -->
+      <div class="entry-relations" :class="{ 'is-empty': !relations.length }">
         <span v-for="r in relations" :key="r.id" class="relation-chip" :title="r.note">
           关联 {{ r.other }}<template v-if="r.note"> · {{ r.note }}</template>
         </span>

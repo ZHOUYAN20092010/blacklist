@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS entries (
     event         TEXT NOT NULL DEFAULT '',           -- 拉黑事件：发生了什么、为什么拉黑
     reasons       TEXT NOT NULL DEFAULT '',           -- 拉黑原因，逗号分隔，支持多选与自定义
     level         INTEGER NOT NULL DEFAULT 2,         -- 1=谨慎不推荐 2=踩雷别买 3=永久拉黑
-    rating        INTEGER NOT NULL DEFAULT 0,         -- 踩雷指数 0-5 星，0=未评
+    rating        NUMERIC NOT NULL DEFAULT 0,         -- 踩雷指数 0-5 星（支持 0.5 半星），0=未评
     blocked_on    TEXT NOT NULL DEFAULT '',           -- 拉黑日期 YYYY-MM-DD
     active        INTEGER NOT NULL DEFAULT 1,         -- 1=拉黑中 0=已解封
     unblocked_on  TEXT NOT NULL DEFAULT '',           -- 解封日期 YYYY-MM-DD

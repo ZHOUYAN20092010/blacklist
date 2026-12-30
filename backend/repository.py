@@ -469,9 +469,18 @@ def import_entries(conn: sqlite3.Connection, items: list[dict[str, Any]], overwr
 
 
 def _normalize_types(data: dict[str, Any]) -> None:
-    for col in ("level", "rating", "active"):
+    for col in ("level", "active"):
         val = data.get(col)
         try:
             data[col] = int(val)
         except (TypeError, ValueError):
-            data[col] = 2 if col == "level" else (1 if col == "active" else 0)
+            data[col] = 2 if col == "level" else 1
+    # 踩雷指数支持 0.5 半星：取 0-5 范围，按 0.5 步进
+    try:
+        rating = float(data.get("rating", 0))
+    except (TypeError, ValueError):
+        rating = 0.0
+    if rating != rating:
+        rating = 0.0
+    rating = max(0.0, min(5.0, round(rating * 2) / 2))
+    data["rating"] = int(rating) if rating == int(rating) else rating
