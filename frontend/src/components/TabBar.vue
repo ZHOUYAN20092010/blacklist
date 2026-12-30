@@ -44,7 +44,7 @@ function triggerFade() {
   // 先移除动画类，下一帧再加回，保证每次都从半透明渐变到不透明
   requestAnimationFrame(() => {
     fading.value = true
-    fadeTimer = setTimeout(() => (fading.value = false), 420)
+    fadeTimer = setTimeout(() => (fading.value = false), 680)
   })
 }
 
