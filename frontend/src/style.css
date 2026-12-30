@@ -1008,7 +1008,15 @@ h1, h2, h3, p { margin-top: 0; }
   color: var(--orange);
 }
 .rating-label { margin-left: 6px; color: var(--label-secondary); font-size: var(--text-caption-1); }
-.entry-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--label-secondary); font-size: var(--text-footnote); }
+.entry-footer { display: flex; align-items: center; gap: 8px; min-height: 26px; min-width: 0; }
+.entry-meta {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  color: var(--label-secondary);
+  font-size: var(--text-footnote);
+  white-space: nowrap;
+}
 
 /* 右侧操作列：固定宽度，保证所有卡片按钮右边线对齐；矩形按钮不做成胶囊/圆形 */
 .entry-side { display: flex; justify-content: flex-end; }
@@ -1055,8 +1063,8 @@ h1, h2, h3, p { margin-top: 0; }
 .relation-add .input { flex: 1 1 140px; min-width: 0; }
 .relation-add .btn { flex: none; }
 .relation-link-mark { align-self: center; color: var(--label-secondary); font-weight: 700; }
-/* 关联行固定占位（单行），没有关联也保留高度，保证所有卡片高度一致 */
-.entry-relations { display: flex; flex-wrap: nowrap; gap: 6px; min-height: 26px; overflow: hidden; }
+/* 关联标签与日期同一行：关联多时单行裁切，不撑高卡片 */
+.entry-relations { display: flex; flex: 1 1 auto; flex-wrap: nowrap; gap: 6px; min-width: 0; overflow: hidden; }
 .relation-chip {
   flex: 0 0 auto;
   max-width: 100%;

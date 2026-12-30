@@ -59,16 +59,17 @@ function openEdit() {
         </span>
       </div>
 
-      <!-- 列表卡片不展示事件；关联行固定占位，保证所有卡片高度一致 -->
-      <div class="entry-relations" :class="{ 'is-empty': !relations.length }">
-        <span v-for="r in relations" :key="r.id" class="relation-chip" :title="r.note">
-          关联 {{ r.other }}<template v-if="r.note"> · {{ r.note }}</template>
-        </span>
-      </div>
-
-      <div class="entry-meta">
-        <span v-if="entry.blocked_on">{{ entry.blocked_on }} 拉黑</span>
-        <span v-if="!entry.active && entry.unblocked_on">{{ entry.unblocked_on }} 解封</span>
+      <!-- 关联与日期合并为一行：没有关联时不占额外空行，卡片更紧凑且高度一致 -->
+      <div class="entry-footer">
+        <div v-if="relations.length" class="entry-relations">
+          <span v-for="r in relations" :key="r.id" class="relation-chip" :title="r.note">
+            关联 {{ r.other }}<template v-if="r.note"> · {{ r.note }}</template>
+          </span>
+        </div>
+        <div class="entry-meta">
+          <span v-if="entry.blocked_on">{{ entry.blocked_on }} 拉黑</span>
+          <span v-if="!entry.active && entry.unblocked_on">{{ entry.unblocked_on }} 解封</span>
+        </div>
       </div>
     </div>
 
