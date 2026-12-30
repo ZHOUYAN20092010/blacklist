@@ -2,18 +2,15 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { entryLabel, levelInfo, relationsFor } from '@/data/options'
-import { useBlacklistStore } from '@/stores/blacklist'
+import { entryLabel, levelInfo } from '@/data/options'
 import type { Entry } from '@/types'
 
 const props = defineProps<{ entry: Entry }>()
 const emit = defineEmits<{ toggle: [entry: Entry] }>()
 
 const router = useRouter()
-const store = useBlacklistStore()
 
 const level = computed(() => levelInfo(props.entry.level))
-const relations = computed(() => relationsFor(store.brandRelations, props.entry.brand))
 
 /** 第 i 颗星的填充比例：1 满星 / 0.5 半星 / 0 空 */
 function starFill(i: number): number {
@@ -59,13 +56,8 @@ function openEdit() {
         </span>
       </div>
 
-      <!-- 关联与日期合并为一行：没有关联时不占额外空行，卡片更紧凑且高度一致 -->
+      <!-- 仅保留日期行，固定最小高度，保证卡片高度与样式一致 -->
       <div class="entry-footer">
-        <div v-if="relations.length" class="entry-relations">
-          <span v-for="r in relations" :key="r.id" class="relation-chip" :title="r.note">
-            关联 {{ r.other }}<template v-if="r.note"> · {{ r.note }}</template>
-          </span>
-        </div>
         <div class="entry-meta">
           <span v-if="entry.blocked_on">{{ entry.blocked_on }} 拉黑</span>
           <span v-if="!entry.active && entry.unblocked_on">{{ entry.unblocked_on }} 解封</span>

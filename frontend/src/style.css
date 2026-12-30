@@ -1119,21 +1119,6 @@ h1, h2, h3, p { margin-top: 0; }
 .relation-add .input { flex: 1 1 140px; min-width: 0; }
 .relation-add .btn { flex: none; }
 .relation-link-mark { align-self: center; color: var(--label-secondary); font-weight: 700; }
-/* 关联标签与日期同一行：关联多时单行裁切，不撑高卡片 */
-.entry-relations { display: flex; flex: 1 1 auto; flex-wrap: nowrap; gap: 6px; min-width: 0; overflow: hidden; }
-.relation-chip {
-  flex: 0 0 auto;
-  max-width: 100%;
-  padding: 4px 10px;
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
-  color: var(--accent-ink);
-  font-size: var(--text-caption-1);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .relation-option-row {
   display: grid;
   gap: 8px;
@@ -1878,7 +1863,6 @@ html.is-embedded {
 
   .back-link { color: var(--label-secondary); }
 
-  .relation-chip { background: var(--fill-tertiary); color: var(--label-secondary); }
   .relation-pair { color: var(--label); }
 }
 
