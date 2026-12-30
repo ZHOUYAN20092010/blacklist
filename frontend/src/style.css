@@ -565,7 +565,27 @@ h1, h2, h3, p { margin-top: 0; }
   padding: 4px;
   border-radius: var(--radius-pill);
 }
+.tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 340ms cubic-bezier(0.32, 0.72, 0, 1), width 340ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 340ms cubic-bezier(0.32, 0.72, 0, 1), opacity 180ms ease;
+}
+.tab-indicator.is-ready { opacity: 1; }
+.tab-indicator.is-fading { animation: tab-ind-fade 360ms var(--ease-standard); }
+@keyframes tab-ind-fade {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+:root[data-style="ubnt"] .tab-indicator { border-radius: 0; }
 .tab {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -585,6 +605,23 @@ h1, h2, h3, p { margin-top: 0; }
   color: var(--accent-ink);
 }
 .tab:active { transform: scale(0.96); }
+
+/* 重复点击当前导航：按钮与导航栏轻微震动 */
+.tabbar.is-shaking { animation: bar-shake 360ms var(--ease-standard); }
+.tab.is-shaking { animation: tab-shake 360ms var(--ease-standard); }
+@keyframes bar-shake {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -1px 0; }
+  50% { translate: 1px 0; }
+  75% { translate: -0.5px 0; }
+}
+@keyframes tab-shake {
+  0%, 100% { translate: 0 0; scale: 1; }
+  20% { translate: -2px 0; scale: 0.98; }
+  40% { translate: 2px 0; scale: 1.01; }
+  60% { translate: -1.5px 0; scale: 0.99; }
+  80% { translate: 1px 0; scale: 1; }
+}
 
 /* =====================================================================
    通用控件
@@ -1566,7 +1603,7 @@ html.is-embedded {
 :root[data-style="ubnt"] .tab.is-active {
   background: transparent;
   color: var(--status-info);
-  box-shadow: inset 0 2px 0 0 var(--accent);
+  box-shadow: none;
 }
 :root[data-style="ubnt"] .app-main.with-tab { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 :root[data-style="ubnt"] .fab {
@@ -1809,10 +1846,11 @@ html.is-embedded {
   .topbar-add:active { background: var(--fill-secondary); transform: scale(0.94); }
   :root[data-style="ubnt"] .topbar-add { border-radius: 50%; border-color: var(--separator-opaque); }
 
-  .tab.is-active { background: var(--fill-tertiary); color: var(--label); }
-  :root[data-style="ubnt"] .tab.is-active {
+  .tab.is-active { color: var(--label); }
+  :root[data-style="ubnt"] .tab.is-active { color: var(--label); }
+  .tab-indicator { background: var(--fill-tertiary); }
+  :root[data-style="ubnt"] .tab-indicator {
     background: color-mix(in srgb, var(--fill-secondary) 55%, transparent);
-    color: var(--label);
     box-shadow: inset 0 2px 0 0 var(--separator-opaque);
   }
 
