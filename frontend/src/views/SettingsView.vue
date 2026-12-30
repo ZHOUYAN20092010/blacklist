@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import { useBlacklistStore } from '@/stores/blacklist'
 import {
   getStyle,
@@ -21,6 +22,10 @@ const toast = ref('')
 const busy = ref(false)
 const style = ref<StyleMode>(getStyle())
 const theme = ref<ThemeMode>(getTheme())
+const themeModel = computed({
+  get: () => theme.value,
+  set: (v: string) => chooseTheme(v as ThemeMode),
+})
 
 onMounted(() => void store.refreshMeta())
 
@@ -127,19 +132,7 @@ async function clearAll() {
       </div>
       <div class="setting-actions" style="align-items: center; margin-top: 2px">
         <span class="field-label">深浅主题</span>
-        <div class="theme-row" role="group" aria-label="深浅主题">
-          <button
-            v-for="item in THEME_OPTIONS"
-            :key="item.value"
-            type="button"
-            class="chip"
-            :class="{ 'is-active': theme === item.value }"
-            :aria-pressed="theme === item.value"
-            @click="chooseTheme(item.value)"
-          >
-            {{ item.label }}
-          </button>
-        </div>
+        <SegmentedControl v-model="themeModel" :options="THEME_OPTIONS" label="深浅主题" />
       </div>
     </section>
 

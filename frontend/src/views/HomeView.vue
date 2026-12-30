@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import EntryCard from '@/components/EntryCard.vue'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import { LEVELS, entryLabel } from '@/data/options'
-import { useBlacklistStore } from '@/stores/blacklist'
+import { useBlacklistStore, type ActiveFilter } from '@/stores/blacklist'
 import type { Entry } from '@/types'
 import { askConfirm } from '@/utils/confirm'
 
@@ -16,6 +17,16 @@ const { entries, options, events, reasons, stats, loading, error, q, brand, even
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 const toast = ref('')
+
+const statusOptions = [
+  { value: 'all', label: '全部' },
+  { value: '1', label: '拉黑中' },
+  { value: '0', label: '已解封' },
+]
+const activeModel = computed({
+  get: () => active.value,
+  set: (v: string) => (active.value = v as ActiveFilter),
+})
 
 function showToast(msg: string) {
   toast.value = msg
@@ -85,11 +96,7 @@ async function toggleEntry(entry: Entry) {
       </div>
 
       <div class="filter-row">
-        <div class="seg" role="group" aria-label="拉黑状态">
-          <button type="button" :class="{ 'is-active': active === 'all' }" :aria-pressed="active === 'all'" @click="active = 'all'">全部</button>
-          <button type="button" :class="{ 'is-active': active === '1' }" :aria-pressed="active === '1'" @click="active = '1'">拉黑中</button>
-          <button type="button" :class="{ 'is-active': active === '0' }" :aria-pressed="active === '0'" @click="active = '0'">已解封</button>
-        </div>
+        <SegmentedControl v-model="activeModel" :options="statusOptions" label="拉黑状态" />
         <select v-model="brand" class="select" aria-label="按品牌筛选">
           <option value="">全部品牌</option>
           <option v-for="o in options.brand" :key="o.id" :value="o.name">{{ o.name }} ({{ o.count }})</option>

@@ -4,6 +4,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
 
 import { api } from '@/api/client'
+import SegmentedControl from '@/components/SegmentedControl.vue'
 import { LEVELS, brandKey, relationOther, relationsFor, splitNames } from '@/data/options'
 import { useBlacklistStore } from '@/stores/blacklist'
 import type { BrandRelation, Entry, EntryInput } from '@/types'
@@ -23,6 +24,11 @@ const brand = ref('')
 const event = ref('')
 const blockedOn = ref(new Date().toISOString().slice(0, 10))
 const level = ref(2)
+const levelOptions = LEVELS.map((l) => ({ value: String(l.value), label: `${l.label} · ${l.short}` }))
+const levelModel = computed({
+  get: () => String(level.value),
+  set: (v: string) => (level.value = Number(v)),
+})
 const rating = ref(0)
 const note = ref('')
 const selectedReasons = ref<string[]>([])
@@ -505,18 +511,7 @@ async function submit() {
 
         <div class="field span-2">
           <span class="field-label">拉黑等级</span>
-          <div class="chip-row">
-            <button
-              v-for="l in LEVELS"
-              :key="l.value"
-              type="button"
-              class="chip"
-              :class="{ 'is-active': level === l.value }"
-              @click="level = l.value"
-            >
-              {{ l.label }} · {{ l.short }}
-            </button>
-          </div>
+          <SegmentedControl v-model="levelModel" :options="levelOptions" label="拉黑等级" wrap class="level-seg" />
         </div>
 
         <div class="field">

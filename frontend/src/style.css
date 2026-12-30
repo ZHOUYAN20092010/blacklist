@@ -1759,6 +1759,92 @@ html.is-embedded {
 }
 
 /* =====================================================================
+   单选分段滑块：选中块平滑滑动（含换行时的跨行移动）
+   ===================================================================== */
+.seg { position: relative; }
+.seg-slide button {
+  position: relative;
+  z-index: 1;
+  border: 1px solid transparent;
+  transition: color 200ms var(--ease-standard);
+}
+.seg-slide button.is-active { background: transparent; box-shadow: none; border-color: transparent; }
+.seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1), width 320ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 320ms cubic-bezier(0.32, 0.72, 0, 1), opacity 160ms ease;
+}
+.seg-thumb.is-ready { opacity: 1; }
+:root[data-style="ubnt"] .seg-thumb {
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--separator-opaque);
+  box-shadow: none;
+}
+:root[data-style="ubnt"] .seg-slide button.is-active { border-color: transparent; }
+.seg-wrap { display: flex; flex-wrap: wrap; width: 100%; }
+.seg-wrap button { flex: 1 1 auto; white-space: nowrap; }
+.level-seg { padding: 2px; }
+.level-seg button { min-width: 0; padding: 0 10px; }
+
+/* =====================================================================
+   移动端：把突兀的纯蓝控件换成中性灰 / 半透明玻璃质感
+   ===================================================================== */
+@media (max-width: 1099px) {
+  .topbar-add {
+    background: color-mix(in srgb, var(--bg-elevated) 42%, transparent);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+    backdrop-filter: blur(18px) saturate(160%);
+    border: 1px solid var(--separator);
+    color: var(--label);
+    box-shadow: var(--shadow-sm);
+  }
+  .topbar-add:active { background: var(--fill-secondary); transform: scale(0.94); }
+  :root[data-style="ubnt"] .topbar-add { border-radius: 50%; border-color: var(--separator-opaque); }
+
+  .tab.is-active { background: var(--fill-tertiary); color: var(--label); }
+  :root[data-style="ubnt"] .tab.is-active {
+    background: color-mix(in srgb, var(--fill-secondary) 55%, transparent);
+    color: var(--label);
+    box-shadow: inset 0 2px 0 0 var(--separator-opaque);
+  }
+
+  .chip.is-active { border-color: var(--separator); background: var(--fill-secondary); color: var(--label); }
+  .chip-add { border-color: var(--separator); color: var(--label-secondary); }
+  .side-item.is-active { background: var(--fill-secondary); color: var(--label); }
+
+  .appearance-option:hover { border-color: var(--separator); }
+  .appearance-option.is-active {
+    border-color: var(--separator-opaque);
+    background: var(--fill-tertiary);
+    box-shadow: inset 0 0 0 1px var(--separator-opaque);
+  }
+  .appearance-tag { background: var(--fill-tertiary); color: var(--label-secondary); }
+
+  .btn-primary {
+    background: var(--fill-secondary);
+    color: var(--label);
+    border: 1px solid var(--separator);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  .btn-primary:active { background: var(--fill-tertiary); }
+  :root[data-style="ubnt"] .btn-primary { border-color: var(--separator-opaque); }
+
+  .back-link { color: var(--label-secondary); }
+
+  .relation-chip { background: var(--fill-tertiary); color: var(--label-secondary); }
+  .relation-pair { color: var(--label); }
+}
+
+/* =====================================================================
    减弱动态效果 / 降低透明度 / 提高对比度
    ===================================================================== */
 @media (prefers-reduced-motion: reduce) {
