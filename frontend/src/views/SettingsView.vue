@@ -103,14 +103,12 @@ async function clearAll() {
     <section class="hero">
       <p class="page-kicker">APPEARANCE & DATA</p>
       <h1 class="hero-title">偏好与数据</h1>
-      <p class="hero-sub">外观风格与深浅主题随时可切换；数据存在本机 SQLite 里，导出一份 JSON 就能备份或迁移。</p>
     </section>
 
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>
 
     <section class="card setting-card">
       <h3>外观风格</h3>
-      <p class="muted">默认采用 UBNT 控制台风格（无毛玻璃）；Liquid Glass 作为可选项，按需开启。</p>
       <div class="appearance-group" role="group" aria-label="外观风格">
         <button
           v-for="item in STYLE_OPTIONS"
@@ -125,7 +123,6 @@ async function clearAll() {
             <strong>{{ item.label }}</strong>
             <span v-if="item.badge" class="appearance-tag">{{ item.badge }}</span>
           </span>
-          <small>{{ item.desc }}</small>
         </button>
       </div>
       <div class="setting-actions" style="align-items: center; margin-top: 2px">
@@ -148,7 +145,6 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>备份与迁移</h3>
-      <p class="muted">导出包含全部拉黑记录、品牌字典与品牌关联；导入时同名同日期的记录默认跳过，不会重复。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-primary" @click="exportJson">导出 JSON</button>
         <label class="btn btn-ghost" :class="{ 'is-disabled': busy }">
@@ -160,18 +156,9 @@ async function clearAll() {
 
     <section class="card setting-card">
       <h3>清空记录</h3>
-      <p class="muted">删除所有记录，保留品牌字典与品牌关联。</p>
       <div class="setting-actions">
         <button type="button" class="btn btn-danger" @click="clearAll">清空全部记录</button>
       </div>
-    </section>
-
-    <section class="card setting-card">
-      <h3>关于BuList</h3>
-      <p class="muted">
-        记录踩雷商品与品牌，自定义拉黑原因与等级，支持解封、重新拉黑与统计。<br />
-        Home Assistant 加载项模式下数据位于 /data/blacklist.db；直连模式位于 backend/data/blacklist.db。
-      </p>
     </section>
 
     <Transition name="mask">

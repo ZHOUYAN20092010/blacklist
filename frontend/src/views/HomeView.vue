@@ -123,7 +123,7 @@ async function toggleEntry(entry: Entry) {
     <div v-if="loading && !entries.length" class="empty">加载中…</div>
     <div v-else-if="!entries.length" class="empty">
       <strong>{{ store.hasFilter() ? '没有符合条件的记录' : '还没有拉黑记录' }}</strong>
-      <span>{{ store.hasFilter() ? '换个筛选条件试试' : '点右下角 + 记下第一个踩雷吧' }}</span>
+      <span>{{ store.hasFilter() ? '换个筛选条件试试' : '点 + 记下第一个踩雷吧' }}</span>
       <RouterLink v-if="!store.hasFilter()" to="/entry/new" class="btn btn-primary">记一条拉黑</RouterLink>
     </div>
 

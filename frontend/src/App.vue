@@ -1,5 +1,5 @@
 <!--
-  应用外壳：宽屏侧栏常驻，窄屏侧栏抽屉 + 底部 tab 栏 + 右下角悬浮新建按钮。
+  应用外壳：宽屏侧栏常驻，窄屏侧栏抽屉 + 底部 tab 栏 + 顶栏两侧按钮（侧栏 / 新建）。
   宽窄只由 CSS 决定，组件不判断屏宽。
 -->
 <script setup lang="ts">
@@ -39,21 +39,22 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
     <div class="app-col">
       <header v-if="showChrome" class="topbar glass">
-        <div class="topbar-left">
-          <button
-            v-if="showTab"
-            type="button"
-            class="side-toggle"
-            aria-label="打开侧栏"
-            @click="sideOpen = true"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 6.5h16M4 12h16M4 17.5h10" />
-            </svg>
-          </button>
-          <RouterLink to="/" class="brand">BuList</RouterLink>
-        </div>
-        <span class="brand-hint">记踩雷 · 不重蹈</span>
+        <button
+          v-if="showTab"
+          type="button"
+          class="side-toggle"
+          aria-label="打开侧栏"
+          @click="sideOpen = true"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 6.5h16M4 12h16M4 17.5h10" />
+          </svg>
+        </button>
+        <RouterLink v-if="showTab" to="/entry/new" class="topbar-add" aria-label="记一条拉黑">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+        </RouterLink>
       </header>
 
       <main class="app-main" :class="{ 'with-tab': showTab, 'no-chrome': !showChrome }">
@@ -65,12 +66,6 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
     </div>
 
     <TabBar v-if="showTab" />
-
-    <RouterLink v-if="showTab" to="/entry/new" class="fab" aria-label="记一条拉黑">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </RouterLink>
 
     <Transition name="mask">
       <div v-if="sideOpen" class="side-mask" @click="closeSide"></div>

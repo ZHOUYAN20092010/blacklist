@@ -18,8 +18,6 @@ onMounted(async () => {
   }
 })
 
-const maxReason = computed(() => Math.max(1, ...(stats.value?.top_reasons.map((r) => r.count) ?? [1])))
-const maxBrand = computed(() => Math.max(1, ...(stats.value?.top_brands.map((r) => r.count) ?? [1])))
 const maxMonth = computed(() => Math.max(1, ...(stats.value?.by_month.map((r) => r.count) ?? [1])))
 const maxLevel = computed(() =>
   Math.max(1, ...LEVELS.map((l) => stats.value?.by_level[String(l.value)] ?? 0)),
@@ -38,7 +36,7 @@ const maxLevel = computed(() =>
     <section class="hero">
       <p class="page-kicker">STATS</p>
       <h1 class="hero-title">避雷统计</h1>
-      <p class="hero-sub">看看哪些品牌和原因最常踩雷。</p>
+      <p class="hero-sub">拉黑等级与新增趋势。</p>
     </section>
 
     <p v-if="error" class="card" style="color: var(--danger)">{{ error }}</p>
@@ -60,32 +58,6 @@ const maxLevel = computed(() =>
             <div class="bar-head"><span>{{ l.label }} · {{ l.short }}</span><span>{{ stats.by_level[String(l.value)] ?? 0 }}</span></div>
             <div class="bar-track">
               <div class="bar-fill" :style="{ width: `${((stats.by_level[String(l.value)] ?? 0) / maxLevel) * 100}%` }"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="card">
-        <h3 style="margin-bottom: 12px">高频拉黑原因</h3>
-        <div v-if="!stats.top_reasons.length" class="muted">还没有数据</div>
-        <div v-else class="bar-list">
-          <div v-for="r in stats.top_reasons" :key="r.name" class="bar-row">
-            <div class="bar-head"><span>{{ r.name }}</span><span>{{ r.count }}</span></div>
-            <div class="bar-track">
-              <div class="bar-fill" :style="{ width: `${(r.count / maxReason) * 100}%` }"></div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="card">
-        <h3 style="margin-bottom: 12px">高频品牌</h3>
-        <div v-if="!stats.top_brands.length" class="muted">还没有填品牌的记录</div>
-        <div v-else class="bar-list">
-          <div v-for="r in stats.top_brands" :key="r.name" class="bar-row">
-            <div class="bar-head"><span>{{ r.name }}</span><span>{{ r.count }}</span></div>
-            <div class="bar-track">
-              <div class="bar-fill" :style="{ width: `${(r.count / maxBrand) * 100}%` }"></div>
             </div>
           </div>
         </div>
